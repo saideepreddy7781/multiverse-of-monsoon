@@ -41,7 +41,8 @@ class TrainCfg:
     select_best: bool = True
     max_batches: int = 0          # >0 caps batches per epoch (smoke tests)
     noise: float = 0.05           # input noise, model-space units
-    shock_prob: float = 0.10      # share of samples that get a random local box perturbation on the last input day
+    shock_prob: float = 0.0       # share of samples given a random local box perturbation on the last input day.
+                                  # Off by default: with unchanged targets it teaches the net to ERASE shocks (measured).
     bce_weight: float = 0.3
     pos_weight: float = 4.0
 
@@ -162,7 +163,8 @@ if __name__ == "__main__":
     ap.add_argument("--max-horizon", type=int, default=8); ap.add_argument("--no-select", action="store_true")
     ap.add_argument("--out", type=Path, default=TrainCfg.out); ap.add_argument("--device", default="auto")
     ap.add_argument("--bce-weight", type=float, default=0.3)
+    ap.add_argument("--shock-prob", type=float, default=0.0)
     a = ap.parse_args()
     train_model(TrainCfg(nc=a.nc, years=_years(a.years), val_years=_years(a.val_years), epochs=a.epochs, width=a.width,
                          n_blocks=a.n_blocks, lr=a.lr, max_horizon=a.max_horizon, select_best=not a.no_select, out=a.out,
-                         device=a.device, bce_weight=a.bce_weight))
+                         device=a.device, bce_weight=a.bce_weight, shock_prob=a.shock_prob))

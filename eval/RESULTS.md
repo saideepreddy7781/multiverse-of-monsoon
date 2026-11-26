@@ -30,3 +30,36 @@ gate passed: True
 
 - warm_ocean: nonzero=True localized=True (day-1 near 1.00) propagates=False stable=True far_frac_max=0.000
 - monsoon_stall: nonzero=True localized=True (day-1 near 1.00) propagates=False stable=True far_frac_max=0.000
+
+## v1a — TwinNet width 64, trained 2005-2019 WITH random-box shock augmentation (honest held-out: <=2019 climatology, calibrated)
+
+### twin-net-v1: 5 named windows
+
+| component | points |
+|---|---|
+| RMSE skill (mean SS 0.142) | 30.0 / 30 |
+| heavy-rain CSI (mean skill 0.049) | 7.4 / 15 |
+| anti-blur (day-8 var ratios [1.03, 0.25, 0.72, 0.63, 0.88, 0.86]) | 9.4 / 10 |
+| causality (null ok: True) | 13.1 / 15 |
+| **automated total** | **59.9 / 70** |
+
+gate passed: True
+
+- warm_ocean: nonzero=True localized=True (day-1 near 0.97) propagates=True stable=True far_frac_max=0.000
+- monsoon_stall: nonzero=True localized=True (day-1 near 1.00) propagates=False stable=True far_frac_max=0.000
+### twin-net-v1: 60 random windows
+
+| component | points |
+|---|---|
+| RMSE skill (mean SS 0.096) | 24.0 / 30 |
+| heavy-rain CSI (mean skill 0.081) | 12.2 / 15 |
+| anti-blur (day-8 var ratios [1.01, 0.54, 0.8, 0.77, 0.91, 0.87]) | 10.0 / 10 |
+| causality (null ok: True) | 13.1 / 15 |
+| **automated total** | **59.3 / 70** |
+
+gate passed: True
+
+- warm_ocean: nonzero=True localized=True (day-1 near 0.97) propagates=True stable=True far_frac_max=0.000
+- monsoon_stall: nonzero=True localized=True (day-1 near 1.00) propagates=False stable=True far_frac_max=0.000
+
+Finding: monsoon_stall fails 'propagates' — out-of-box energy late = 0.6 % of peak (< 2 %). Cause: augmentation with unchanged targets taught the net to erase shocks. Fixed in v1b (augmentation off).

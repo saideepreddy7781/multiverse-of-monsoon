@@ -41,15 +41,12 @@ export function ImpactPanel({ prime, multi, advisories, hasShock, branchName }: 
   const heat = prime.filter((p) => p.heatDays > 0 || (m.get(p.state)?.heatDays ?? 0) > 0);
 
   return (
-    <section className="card impact">
-      <header className="card__head">
-        <span className="step">2</span>
-        <div><h3>Kharif Monsoon Stress Co-pilot</h3><p>10-day rainfall departure from normal per state, in IMD bands, from every live run.</p></div>
-      </header>
+    <section className="block impact">
+      <header className="block__head"><h3>Impact</h3><span className="block__note">Kharif co-pilot · 10-day rain vs normal</span></header>
 
       {!prime.length ? <p className="quiet">Waiting for the twin…</p> : hasShock ? (
         <div className="verdict">
-          <p className="verdict__big">{advisories.length ? `${advisories.length} state${advisories.length > 1 ? "s" : ""} change outlook` : "No state changes IMD band"}</p>
+          <p className="verdict__big">{advisories.length ? `${advisories.length} state${advisories.length > 1 ? "s" : ""} change IMD band.` : "No state changes IMD band."}</p>
           <p className="verdict__small">
             {branchName} shifts rain in {moved} state{moved === 1 ? "" : "s"} by ≥ 1 pt
             {top && Math.abs(top.delta) >= 1 && <>; most in <b>{name(top.state)}</b> ({pct(top.a.pct)} → {pct(top.b.pct)})</>}.
@@ -57,11 +54,11 @@ export function ImpactPanel({ prime, multi, advisories, hasShock, branchName }: 
         </div>
       ) : (
         <div className="verdict">
-          <p className="verdict__big">Prime outlook, next 10 days</p>
+          <p className="verdict__big">{counts.filter((x) => x.n).map((x) => `${x.n} ${x.c.toLowerCase()}`).join(", ")}.</p>
           <div className="dist" role="img" aria-label="states per IMD band">
-            {counts.filter((x) => x.n).map((x) => <span key={x.c} className={`dist__seg cat--${tone(x.c)}`} style={{ flex: x.n / total }} title={`${x.c}: ${x.n}`}>{x.n}</span>)}
+            {counts.filter((x) => x.n).map((x) => <span key={x.c} className={`dist__seg cat--${tone(x.c)}`} style={{ flex: x.n / total }} title={`${x.c}: ${x.n}`} />)}
           </div>
-          <div className="dist__key">{counts.filter((x) => x.n).map((x) => <span key={x.c}><i className={`cat--${tone(x.c)}`} />{x.c}</span>)}</div>
+          <p className="verdict__small">Add a shock to see what changes.</p>
         </div>
       )}
 
@@ -79,7 +76,7 @@ export function ImpactPanel({ prime, multi, advisories, hasShock, branchName }: 
       {prime.length > 0 && (
         <div className="movers">
           <div className="movers__head">
-            <span>{hasShock ? "Biggest movers" : "Driest first"}</span>
+            <span>{hasShock ? "Largest shifts" : "Driest first"}</span>
             <span className="axis"><span>−{AXIS}%</span><span>normal</span><span>+{AXIS}%</span></span>
           </div>
           <ol className="movers__list">
@@ -91,13 +88,13 @@ export function ImpactPanel({ prime, multi, advisories, hasShock, branchName }: 
               </li>
             ))}
           </ol>
-          {sorted.length > 8 && <button className="linkish" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${sorted.length} states`}</button>}
-          {hasShock && <p className="legend-inline"><i className="dot-prime" />Prime <i className="dot-multi" />Multiverse <i className="band" />IMD normal (±19 %)</p>}
+          {sorted.length > 8 && <button className="linkish" onClick={() => setAll(!all)}>{all ? "Fewer" : `All ${sorted.length} states`}</button>}
+          <p className="legend-inline">{hasShock && <><i className="dot-prime" />Prime <i className="dot-multi" />Multiverse </>}<i className="band" />normal ±19 %</p>
         </div>
       )}
 
       {heat.length > 0 && (
-        <p className="heatline">Heat stress (≥ 4.5 K above normal): {heat.map((h) => `${name(h.state)} ${h.heatDays}${hasShock ? `→${m.get(h.state)?.heatDays ?? 0}` : ""} d`).join(" · ")}</p>
+        <p className="heatline">Heat-stress days: {heat.map((h) => `${name(h.state)} ${h.heatDays}${hasShock ? `→${m.get(h.state)?.heatDays ?? 0}` : ""} d`).join(" · ")}</p>
       )}
     </section>
   );

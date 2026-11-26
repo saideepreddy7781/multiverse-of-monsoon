@@ -34,61 +34,52 @@ export function BranchDeck(p: Props) {
   const c = COMPOSE[p.custom.channel];
   const any = p.presetKey !== null || p.customSpecs.length > 0;
   return (
-    <section className={`card ${any ? "" : "card--invite"}`}>
-      <header className="card__head">
-        <span className="step">1</span>
-        <div><h3>Branch the multiverse</h3><p>Change the starting state; the twin re-runs ten days live.</p></div>
+    <section className="block">
+      <header className="block__head">
+        <h3>Shock</h3>
+        {any && <button className="text-btn" onClick={p.reset}>{p.busy ? "running…" : "Reset"}</button>}
       </header>
 
-      <div className="presets">
+      <ul className="presets">
         {Object.entries(PRESETS).map(([k, pr]) => (
-          <button key={k} className="preset" aria-pressed={p.presetKey === k} onClick={() => p.choosePreset(p.presetKey === k ? null : k)}>
-            <span className="preset__name">{pr.label}{JUDGED.has(k) && <i>judge test</i>}</span>
-            <span className="preset__blurb">{pr.blurb}</span>
-          </button>
+          <li key={k}>
+            <button className="preset" aria-pressed={p.presetKey === k} onClick={() => p.choosePreset(p.presetKey === k ? null : k)} title={pr.blurb}>
+              <span className="preset__name">{pr.label}</span>
+              <span className="preset__blurb">{pr.blurb}{JUDGED.has(k) && <i> · judge</i>}</span>
+            </button>
+          </li>
         ))}
-      </div>
+      </ul>
 
-      <button className={`composer__toggle ${p.custom.open ? "is-open" : ""}`} onClick={() => p.setCustom({ ...p.custom, open: !p.custom.open })}>
-        <span>✎ Paint your own shock</span><span aria-hidden>{p.custom.open ? "−" : "+"}</span>
+      {p.customSpecs.map((s, n) => (
+        <div key={n} className="custom-item"><span>{describeCustom(s)}</span><button className="text-btn" aria-label="remove" onClick={() => p.removeCustom(n)}>Remove</button></div>
+      ))}
+
+      <button className="text-btn composer__toggle" onClick={() => p.setCustom({ ...p.custom, open: !p.custom.open })}>
+        {p.custom.open ? "Close custom shock" : "Custom shock…"}
       </button>
       {p.custom.open && (
         <div className="composer">
-          <div className="composer__row"><span className="lbl">What</span>
-            <div className="pills">{COMPOSE.map((f, i) => (
-              <button key={f.name} aria-pressed={p.custom.channel === i} onClick={() => p.setCustom({ ...p.custom, channel: i, amount: f.def })}>{f.name}</button>
-            ))}</div>
+          <div className="pills">{COMPOSE.map((f, i) => (
+            <button key={f.name} aria-pressed={p.custom.channel === i} onClick={() => p.setCustom({ ...p.custom, channel: i, amount: f.def })}>{f.name}</button>
+          ))}</div>
+          <div className="amount">
+            <input type="range" min={c.min} max={c.max} step={c.step} value={p.custom.amount} aria-label="shock strength"
+              onChange={(e) => p.setCustom({ ...p.custom, amount: +e.target.value })} />
+            <output>{amountLabel(p.custom.channel, p.custom.amount)}</output>
           </div>
-          <div className="composer__row"><span className="lbl">How much</span>
-            <div className="amount">
-              <input type="range" min={c.min} max={c.max} step={c.step} value={p.custom.amount} aria-label="shock strength"
-                onChange={(e) => p.setCustom({ ...p.custom, amount: +e.target.value })} />
-              <output>{amountLabel(p.custom.channel, p.custom.amount)}</output>
-            </div>
-          </div>
-          <div className="composer__row"><span className="lbl">Where</span>
-            <div className="where">
-              <span className={p.paintedCount ? "" : "nudge"}>{p.paintedCount ? `${p.paintedCount} cells painted` : "Drag across the big map ←"}</span>
-              <div className="pills pills--tight">{[1, 2, 3].map((b) => (
-                <button key={b} aria-pressed={p.custom.brush === b} onClick={() => p.setCustom({ ...p.custom, brush: b })}>{["S", "M", "L"][b - 1]}</button>
-              ))}</div>
-            </div>
+          <div className="where">
+            <span className={p.paintedCount ? "" : "hint-accent"}>{p.paintedCount ? `${p.paintedCount} cells` : "Drag on the map"}</span>
+            <span className="pills pills--tight">{[1, 2, 3].map((b) => (
+              <button key={b} aria-pressed={p.custom.brush === b} onClick={() => p.setCustom({ ...p.custom, brush: b })} aria-label={`brush ${b}`}>{["S", "M", "L"][b - 1]}</button>
+            ))}</span>
           </div>
           <div className="composer__actions">
-            <button className="btn btn--primary" disabled={!p.paintedCount || p.custom.amount === 0} onClick={p.applyCustom}>Apply shock</button>
-            <button className="btn" disabled={!p.paintedCount} onClick={p.clearPaint}>Clear paint</button>
+            <button className="btn btn--ink" disabled={!p.paintedCount || p.custom.amount === 0} onClick={p.applyCustom}>Apply</button>
+            <button className="text-btn" disabled={!p.paintedCount} onClick={p.clearPaint}>Clear</button>
           </div>
         </div>
       )}
-
-      <div className="active">
-        {!any && <p className="quiet">No shock yet: the Multiverse is identical to Timeline Prime (a zero shock changes nothing, exactly).</p>}
-        {p.presetKey && <div className="active__item"><span>{PRESETS[p.presetKey].label}</span><button aria-label="remove" onClick={() => p.choosePreset(null)}>✕</button></div>}
-        {p.customSpecs.map((s, n) => (
-          <div key={n} className="active__item active__item--custom"><span>{describeCustom(s)}</span><button aria-label="remove" onClick={() => p.removeCustom(n)}>✕</button></div>
-        ))}
-        {any && <button className="linkish" onClick={p.reset}>{p.busy ? "re-running…" : "Reset to Timeline Prime"}</button>}
-      </div>
     </section>
   );
 }

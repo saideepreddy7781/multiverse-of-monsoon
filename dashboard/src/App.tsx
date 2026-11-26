@@ -155,20 +155,17 @@ export default function App() {
   return (
     <div className="app">
       <header className="top">
-        <div className="brand">
-          <span className="brand__mark" aria-hidden />
-          <div><h1>Multiverse <em>of</em> Monsoon</h1><p>A climate digital twin of India, and every India that could have been</p></div>
-        </div>
+        <h1 className="brand">Multiverse of Monsoon</h1>
         <label className="start">
-          <span>Starting from</span>
+          <span>Start</span>
           <select value={scenario?.key ?? ""} onChange={(e) => loadScenario(e.target.value)}>
             {index.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
           </select>
         </label>
         <div className={`status ${server.ok ? "is-ok" : "is-down"}`}>
           <span className="status__dot" />
-          <span>{server.ok ? <>live · <b>{server.name}</b></> : server.name}</span>
-          {b && <span className="status__ms">{b.prime.inference_ms.toFixed(0)} ms / 10-day run</span>}
+          <span>{server.name}</span>
+          {b && server.ok && <span className="status__ms">{b.prime.inference_ms.toFixed(0)} ms</span>}
         </div>
       </header>
 
@@ -179,24 +176,23 @@ export default function App() {
           </div>
           <div className="seg">
             <button aria-pressed={leftView === "prime"} onClick={() => setLeftView("prime")}>Twin</button>
-            <button aria-pressed={leftView === "observed"} onClick={() => setLeftView("observed")} title="real reanalysis for the same days">vs reality</button>
+            <button aria-pressed={leftView === "observed"} onClick={() => setLeftView("observed")} title="real reanalysis for the same days">Reality</button>
           </div>
         </div>
 
         <div className="stage__head">
-          <h2>{FIELD_NAMES[channel]} <span>on {dayDate(day)}</span></h2>
-          <p>day {day} of {STEPS} · from {start ? fmt(start) : "…"} · drag the seam to compare</p>
+          <h2>{dayDate(day)} <span>day {day} of {STEPS} · from {start ? fmt(start) : "…"}</span></h2>
         </div>
 
         <div className="plates">
           <figure className="hero">
             <CompareMap left={leftView === "observed" ? obsF : primeF} right={multiF} scale={VALUE_SCALES[channel]} outlines={outlines}
-              leftLabel={leftView === "observed" ? "Reality" : "Timeline Prime"} leftSub={leftView === "observed" ? "reanalysis" : "no shock"}
-              rightLabel="Multiverse" rightSub={hasShock ? branchName : "same as Prime until you branch"}
+              leftLabel={leftView === "observed" ? "Reality" : "Prime"} leftSub=""
+              rightLabel="Multiverse" rightSub={hasShock ? branchName : ""}
               boxes={boxes} painted={allPainted} hover={hover} setHover={setHover} brush={custom.brush}
               onPaint={custom.open ? (cells) => setPainted((p) => { const q = new Set(p); cells.forEach(([i, j]) => i >= 0 && i < 32 && j >= 0 && j < 36 && q.add(i * NLON + j)); return q; }) : undefined}
               loading={loading} leftLoading={leftView === "prime" && loading} error={err} />
-            <figcaption className="probe">{probe ?? <span className="quiet">Hover any map to read values{custom.open ? " · drag on this map to paint your shock" : ""}</span>}</figcaption>
+            <figcaption className="probe">{probe ?? <span className="quiet">{custom.open ? "Drag on the map to paint" : "Hover to read values · drag the seam to compare"}</span>}</figcaption>
             <Legend scale={VALUE_SCALES[channel]} unit={ch.unit} />
           </figure>
 
@@ -205,7 +201,7 @@ export default function App() {
               <figcaption><span className="side__title">Ripple</span><span className="side__sub">Multiverse − Prime</span></figcaption>
               <div className="side__plate" onPointerMove={probeMove} onPointerLeave={() => setHover(null)}>
                 <Plate field={diffF} scale={diffScale(channel)} outlines={outlines} boxes={boxes} hover={hover} loading={hasShock && loading} error={err}
-                  empty={<span>Where a shock spreads.<br />Pick one on the right →</span>} />
+                  empty={<span>No shock</span>} />
               </div>
               <div className="side__foot"><Legend scale={diffScale(channel)} unit={ch.unit} diverging /></div>
             </figure>

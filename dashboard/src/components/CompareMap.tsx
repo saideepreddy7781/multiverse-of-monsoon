@@ -46,12 +46,12 @@ export function CompareMap(p: Props) {
       <div className="compare__right" style={{ clipPath: `inset(0 0 0 ${seam}%)` }}>
         <Plate field={p.right} scale={p.scale} outlines={p.outlines} boxes={p.boxes} painted={p.painted} hover={p.hover} loading={p.loading} error={p.error} />
       </div>
-      <span className="tag tag--left" style={{ opacity: seam < 18 ? 0 : 1 }}><b>{p.leftLabel}</b>{p.leftSub}</span>
-      <span className="tag tag--right" style={{ opacity: seam > 82 ? 0 : 1 }}><b>{p.rightLabel}</b>{p.rightSub}</span>
-      <div className="seam" style={{ left: `${seam}%` }} role="slider" tabIndex={0} aria-label="Compare Timeline Prime and Multiverse"
+      <span className="tag tag--left" style={{ opacity: seam < 12 ? 0 : 1 }}>{p.leftLabel}{p.leftSub && <i>{p.leftSub}</i>}</span>
+      <span className="tag tag--right" style={{ opacity: seam > 88 ? 0 : 1 }}>{p.rightLabel}{p.rightSub && <i>{p.rightSub}</i>}</span>
+      <div className="seam" style={{ left: `${seam}%` }} role="slider" tabIndex={0} aria-label="Compare Timeline Prime and Multiverse" title="Drag to compare"
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(seam)}
         onKeyDown={(e) => { if (e.key === "ArrowLeft") setSeam(Math.max(0, seam - 5)); if (e.key === "ArrowRight") setSeam(Math.min(100, seam + 5)); }}>
-        <span className="seam__grip">⟷</span>
+        <span className="seam__grip" />
       </div>
     </div>
   );

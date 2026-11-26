@@ -12,16 +12,15 @@ export function Timeline({ day, setDay, steps, playing, setPlaying, dateOf }: Pr
   }, [playing, day, steps, setDay]);
   return (
     <div className="timeline">
-      <button className="timeline__play" onClick={() => setPlaying(!playing)} aria-label={playing ? "pause" : "play"}>{playing ? "❚❚" : "▶"}</button>
+      <button className="text-btn timeline__play" onClick={() => setPlaying(!playing)} aria-label={playing ? "pause" : "play"}>{playing ? "Pause" : "Play"}</button>
       <div className="timeline__track" role="tablist" aria-label="forecast day">
-        <span className="timeline__fill" style={{ width: `${((day - 0.5) / steps) * 100}%` }} />
         {Array.from({ length: steps }, (_, k) => k + 1).map((d) => (
-          <button key={d} role="tab" aria-selected={d === day} className={`tick ${d <= day ? "is-past" : ""} ${d === day ? "is-on" : ""}`} onClick={() => { setPlaying(false); setDay(d); }}>
-            <b>D+{d}</b><span>{dateOf(d)}</span>{JUDGED.has(d) && <i title="lead scored by the grader" />}
+          <button key={d} role="tab" aria-selected={d === day} title={`D+${d} · ${dateOf(d)}${JUDGED.has(d) ? " · scored lead" : ""}`}
+            className={`tick ${d < day ? "is-past" : ""} ${d === day ? "is-on" : ""} ${JUDGED.has(d) ? "is-judged" : ""}`} onClick={() => { setPlaying(false); setDay(d); }}>
+            {d}
           </button>
         ))}
       </div>
-      <span className="timeline__hint">← → to step</span>
     </div>
   );
 }

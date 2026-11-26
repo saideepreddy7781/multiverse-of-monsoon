@@ -87,12 +87,12 @@ It is bit-deterministic (a zero shock changes nothing). A 10-day rollout takes �
 </section>
 
 <section class="page">
-<h2>Visualisation: the Multiverse console (live, every pixel from <code>/simulate</code>)</h2>
+<h2>Visualisation: a minimal Multiverse console (live, every pixel from <code>/simulate</code>)</h2>
 <img class="shot" src="dashboard.png" alt="dashboard">
 <div class="cols"><div>
 <ul>
-<li><b>One map, two universes.</b> Timeline Prime and the shocked Multiverse share one plate, split by a draggable seam; a Ripple plate shows Multiverse − Prime. Any of the 6 fields, a D+1…D+10 scrubber with real dates (judged leads marked, arrow keys step), and a <i>vs reality</i> toggle against the reanalysis.</li>
-<li><b>Branch in one click.</b> The judge's two shocks (unit-tested against <code>make_shock</code>) plus a heat dome and a proto-cyclone as single-choice cards, or paint your own in plain words ("+20 % moisture", drag across the map). Reset returns to Prime.</li>
+<li><b>One map, two universes.</b> Timeline Prime and the shocked Multiverse share one plate, split by a draggable seam; a Ripple plate shows Multiverse − Prime. Any of the 6 fields, a D+1…D+10 scrubber with real dates (judged leads marked, arrow keys step), and a <i>Reality</i> toggle against the reanalysis.</li>
+<li><b>Branch in one click.</b> The judge's two shocks (unit-tested against <code>make_shock</code>) plus a heat dome and a proto-cyclone as a single-choice list, or paint your own in plain words ("+20 % moisture", drag across the map). Reset returns to Prime.</li>
 <li><b>Probe and confidence.</b> Hovering any plate reads the state, coordinates and Prime / Multiverse / Δ values at that cell. 8 perturbed-start runs give P(rain &gt; 10 mm/day) or spread; the server stays deterministic.</li>
 <li><b>Honest coupling.</b> While a request runs or fails, maps are blanked; late replies never overwrite newer ones (tested).</li>
 </ul>

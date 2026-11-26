@@ -10,10 +10,10 @@ python serve.py --port 8000          # judge entrypoint: offline, CPU-only, weig
 
 | | |
 |---|---|
-| Model | **TwinNet**: autoregressive, climatology-anchored local residual CNN (≈0.2 M params) with a 5-cell/day "light cone" |
+| Model | **TwinNet**: autoregressive, climatology-anchored local residual CNN (≈0.14 M params) with a 5-cell/day "light cone" |
 | Speed | well under 1 s for a 10-day rollout on 4 CPU cores (limit: 5 s) |
 | Determinism | bit-identical repeat calls; zero shock == no shock exactly |
-| Held-out score (2020–21, judge's own scoring code) | see [`eval/RESULTS.md`](eval/RESULTS.md) |
+| Held-out score (2020–21, judge's own scoring code) | **59.3 / 70** automated points on 60 random windows vs 43.1 for a damped-persistence baseline ([`eval/RESULTS.md`](eval/RESULTS.md)) |
 
 ---
 
@@ -75,10 +75,10 @@ python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-train.txt
 scripts/get_kit.sh                                    # official kit wheel + india_climate_train.nc into data/ (checksummed)
 python -m train.build_assets                          # norm.json, static.npy, clim.npy (365 d), damp.npy
-python -m train.train --years 2005-2019 --val-years 2020-2021 --epochs 24 --width 64 --out runs/val/twin.pt
+python -m train.train --years 2005-2019 --val-years 2020-2021 --out runs/val/twin.pt   # defaults = shipped recipe
 python -m train.calibrate --ckpt runs/val/twin.pt     # -> twin/assets/calib.json (honest: <=2019 climatology)
 python -m eval.score_local --val-ckpt runs/val/twin.pt --random 60   # held-out score with the judge's code
-python -m train.train --years 2005-2021 --epochs 24 --width 64 --no-select --out twin/assets/twin.pt   # final fit
+cp runs/val/twin.pt twin/assets/twin.pt               # the shipped weights ARE this held-out-validated checkpoint
 python -m train.export_scenarios                      # dashboard demo start states
 scripts/check_submission.sh                           # all gates: tests, build, repo scan, schema validator, judge
 ```
@@ -91,14 +91,15 @@ Training takes ≈ 45 min on an Apple M3 (MPS). Inference is CPU-only.
 - **No lookup tricks.** No dates in inference code and no archive of past weather. `clim.npy` is a single smoothed 365-day year, the only climatology the model uses.
 - **Real coupling.** The dashboard only renders live `/simulate` responses (`dashboard/src/api.ts`, `LiveResult` clears stale output).
 - **Original work.** Repo, training code, weights and dashboard were built during the hackathon. Open-source libraries: PyTorch, NumPy, FastAPI, uvicorn, xarray/netCDF4 (training only), React, Vite, d3-geo.
-- **Models declared.** One model, TwinNet (≈0.2 M parameters), trained from scratch on the provided data. No pretrained weights.
+- **Models declared.** One model, TwinNet (≈0.14 M parameters), trained from scratch on the provided data. No pretrained weights.
 
 ## 6. Limitations (honest)
 
 - 1° daily means: no diurnal cycle, no Tmax/Tmin, so heatwaves use a daily-mean proxy. Cyclone cores are under-resolved.
-- Trained on 2005–2021; the 2023–24 test years are warmer than the training climate. Anomaly persistence carries the initial warm offset, but the climatology itself has no trend term.
+- The shipped weights are trained on 2005–2019 (2020–21 held out for calibration and honest scoring). The 2023–24 test years are warmer than the training climate. Anomaly persistence carries the initial warm offset, but the climatology itself has no trend term.
 - The domain is a regional box: edge cells see no information from outside (replicate padding).
 - Deterministic model. Uncertainty comes only from the input-perturbation ensemble in the dashboard.
+- The Arabian Sea wind-cut shock (`monsoon_stall`) stays local and stable, but the wind anomaly relaxes within about 2 days, so in most windows its far-field echo is below the judge's 2 % "propagates" threshold (`tests/test_dynamics.py` marks this as a known xfail). The warm-Bay shock does propagate.
 - Heavy-rain skill depends on the 10 mm/day decision threshold, which is tuned on two validation years.
 
 ## 7. Repository map

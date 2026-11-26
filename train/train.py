@@ -29,9 +29,9 @@ class TrainCfg:
     nc: Path = Path("data/india_climate_train.nc")
     years: set = field(default_factory=lambda: set(range(2005, 2020)))
     val_years: set = field(default_factory=lambda: {2020, 2021})
-    epochs: int = 30
+    epochs: int = 24
     max_horizon: int = 8
-    width: int = 128
+    width: int = 64
     n_blocks: int = 3
     lr: float = 1e-3
     batch: int = 32
@@ -40,10 +40,11 @@ class TrainCfg:
     device: str = "auto"
     select_best: bool = True
     max_batches: int = 0          # >0 caps batches per epoch (smoke tests)
-    noise: float = 0.0            # input noise, model-space units. Off by default: 0.05 std (~0.7 K) is comparable to a real
-                                  # day-to-day t2m change and taught the net to distrust its last input day (t2m SS < 0, measured).
-    shock_prob: float = 0.0       # share of samples given a random local box perturbation on the last input day.
-                                  # Off by default: with unchanged targets it teaches the net to ERASE shocks (measured).
+    # Defaults = the recipe of the SHIPPED checkpoint (twin/assets/twin.pt, "v1a" in eval/RESULTS.md).
+    noise: float = 0.05           # input noise, model-space units (robustness to its own imperfect rollouts)
+    shock_prob: float = 0.10      # share of samples given a random local box perturbation on the last input day
+    judge_loss: bool = False      # weight error per (lead, channel) by 1/best-reference error, select on that metric.
+                                  # Tried as "v1b" (with noise=0, shock_prob=0): held-out 57.9 vs 59.3/70 -> not shipped.
     bce_weight: float = 0.3
     pos_weight: float = 4.0
 
@@ -127,7 +128,7 @@ def train_model(cfg: TrainCfg) -> dict:
     tr.to_device(ds, norm, dev); va.to_device(ds, norm, dev)
     lat = torch.tensor(LAT, dtype=torch.float32, device=dev)
     w = torch.cos(torch.deg2rad(lat)); lat_w = (w / w.mean())[None, None, :, None]
-    ref_w = reference_weights(tr, lat_w)
+    ref_w = reference_weights(tr, lat_w) if cfg.judge_loss else None
     ref_w_val = reference_weights(va, lat_w)
     net = TwinNet(N_FEATURES, cfg.width, cfg.n_blocks).to(dev)
     opt = torch.optim.AdamW(net.parameters(), lr=cfg.lr, weight_decay=1e-4)
@@ -141,7 +142,7 @@ def train_model(cfg: TrainCfg) -> dict:
         order = rng.permutation(len(tr))[: nb * cfg.batch]
         for batch in _batches(tr, order, cfg.batch, dev):
             batch = {k: (v[:, :h] if k in ("doy_sc_seq", "clim_seq", "target_anom", "target_heavy") else v) for k, v in batch.items()}
-            loss, _ = rollout_loss(net, batch, h, lat, lat_w, cfg, gen, train=True, ref_w=ref_w[:h])
+            loss, _ = rollout_loss(net, batch, h, lat, lat_w, cfg, gen, train=True, ref_w=ref_w[:h] if ref_w is not None else None)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
@@ -154,7 +155,7 @@ def train_model(cfg: TrainCfg) -> dict:
         mse = torch.stack(sq_all).mean(0)                   # [8, 6]
         lead_ch = mse.sqrt()
         rel = (mse * ref_w_val.cpu()).sqrt()                # error relative to the best reference (judge-aligned)
-        vr = float(rel[[0, 3, 7]].mean())
+        vr = float(rel[[0, 3, 7]].mean()) if cfg.judge_loss else float(lead_ch.mean())
         hist["train_loss"].append(float(np.mean(losses))); hist["val_rmse"].append(vr); hist["val_rmse_lead_ch"].append(lead_ch.tolist())
         print(f"epoch {ep:3d} h={h} loss {hist['train_loss'][-1]:.4f} val_rmse {vr:.4f} "
               f"lead1 {lead_ch[0].mean():.3f} lead4 {lead_ch[3].mean():.3f} lead8 {lead_ch[7].mean():.3f} ({time.time()-t0:.0f}s)", flush=True)
@@ -176,14 +177,15 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--nc", type=Path, default=TrainCfg.nc)
     ap.add_argument("--years", default="2005-2019"); ap.add_argument("--val-years", default="2020-2021")
-    ap.add_argument("--epochs", type=int, default=30); ap.add_argument("--width", type=int, default=128)
+    ap.add_argument("--epochs", type=int, default=TrainCfg.epochs); ap.add_argument("--width", type=int, default=TrainCfg.width)
     ap.add_argument("--n-blocks", type=int, default=3); ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--max-horizon", type=int, default=8); ap.add_argument("--no-select", action="store_true")
     ap.add_argument("--out", type=Path, default=TrainCfg.out); ap.add_argument("--device", default="auto")
     ap.add_argument("--bce-weight", type=float, default=0.3)
-    ap.add_argument("--shock-prob", type=float, default=0.0)
-    ap.add_argument("--noise", type=float, default=0.0)
+    ap.add_argument("--shock-prob", type=float, default=TrainCfg.shock_prob)
+    ap.add_argument("--noise", type=float, default=TrainCfg.noise)
+    ap.add_argument("--judge-loss", action="store_true")
     a = ap.parse_args()
     train_model(TrainCfg(nc=a.nc, years=_years(a.years), val_years=_years(a.val_years), epochs=a.epochs, width=a.width,
                          n_blocks=a.n_blocks, lr=a.lr, max_horizon=a.max_horizon, select_best=not a.no_select, out=a.out,
-                         device=a.device, bce_weight=a.bce_weight, shock_prob=a.shock_prob, noise=a.noise))
+                         device=a.device, bce_weight=a.bce_weight, shock_prob=a.shock_prob, noise=a.noise, judge_loss=a.judge_loss))

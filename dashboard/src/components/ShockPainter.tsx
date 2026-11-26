@@ -60,6 +60,9 @@ export function ShockPainter({ specs, setSpecs, draft, setDraft, paintedCount, c
           <button className="btn btn--ghost" disabled={!paintedCount} onClick={clearPaint}>clear</button>
         </div>
       </div>
+      {specs.length > 0 && (
+        <div className="row"><button className="btn btn--ghost" onClick={() => setSpecs([])}>reset to Prime (remove all {specs.length})</button></div>
+      )}
       <ol className="speclist">
         {specs.length === 0 && <li className="muted">No shock: Multiverse = Prime (null shock is exactly zero).</li>}
         {specs.map((s, n) => (

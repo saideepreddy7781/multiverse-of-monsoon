@@ -1,3 +1,5 @@
+import "@fontsource/big-shoulders-display/600";
+import "@fontsource/big-shoulders-display/800";
 import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "@fontsource/ibm-plex-sans/300.css";

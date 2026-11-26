@@ -35,13 +35,14 @@ type Props = {
 /** One map "plate": the field as a smooth raster, coastlines, state lines, shock boxes, painted cells and a probe marker. */
 export function Plate({ field, scale, outlines, boxes = [], painted, hover, loading, error, empty, children }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const lastField = useRef<Float32Array | null>(null);
 
   useEffect(() => {
     const cv = ref.current; if (!cv) return;
     const dpr = window.devicePixelRatio || 1;
     cv.width = W * dpr; cv.height = H * dpr;
     const ctx = cv.getContext("2d")!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#101522"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#0b0f1a"; ctx.fillRect(0, 0, W, H);
     if (field) {
       const img = new ImageData(NLON, NLAT);
       for (let i = 0; i < NLAT; i++) for (let j = 0; j < NLON; j++) {
@@ -51,6 +52,8 @@ export function Plate({ field, scale, outlines, boxes = [], painted, hover, load
       const tmp = document.createElement("canvas"); tmp.width = NLON; tmp.height = NLAT; tmp.getContext("2d")!.putImageData(img, 0, 0);
       ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high"; ctx.drawImage(tmp, 0, 0, W, H);
     }
+    if (field && field !== lastField.current) cv.animate?.([{ opacity: 0.55 }, { opacity: 1 }], { duration: 320, easing: "ease-out" });
+    lastField.current = field;
     const path = geoPath(projection, ctx);
     const stroke = (fc: FeatureCollection | null, colour: string, width: number) => {
       if (!fc) return; ctx.beginPath(); path(fc); ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.stroke();

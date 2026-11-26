@@ -1,6 +1,6 @@
-import { useRef, useState } from "react";
+import { ReactNode, useRef, useState } from "react";
 import { Scale } from "../colour";
-import { Box } from "../grid";
+import { Box, NLAT, NLON } from "../grid";
 import { Cell, cellAt, Outlines, Plate } from "./Plate";
 
 type Props = {
@@ -8,6 +8,7 @@ type Props = {
   leftLabel: string; leftSub: string; rightLabel: string; rightSub: string;
   boxes: Box[]; painted: Set<number>; hover: Cell | null; setHover: (c: Cell | null) => void;
   onPaint?: (cells: Cell[]) => void; brush: number; loading: boolean; leftLoading: boolean; error?: string;
+  probe?: ReactNode; pulse?: { key: number; points: [number, number][] };   // points in % of the plate
 };
 
 /** The hero map: Timeline Prime and the Multiverse stacked on one plate, split by a draggable seam. */
@@ -48,6 +49,11 @@ export function CompareMap(p: Props) {
       </div>
       <span className="tag tag--left" style={{ opacity: seam < 12 ? 0 : 1 }}>{p.leftLabel}{p.leftSub && <i>{p.leftSub}</i>}</span>
       <span className="tag tag--right" style={{ opacity: seam > 88 ? 0 : 1 }}>{p.rightLabel}{p.rightSub && <i>{p.rightSub}</i>}</span>
+      {p.pulse && p.pulse.points.map(([x, y], n) => <span key={`${p.pulse!.key}-${n}`} className="pulse-ring" style={{ left: `${x}%`, top: `${y}%` }} />)}
+      {p.hover && p.probe && (
+        <div className={`chip ${p.hover[1] > NLON * 0.62 ? "chip--flip" : ""}`}
+          style={{ left: `${((p.hover[1] + (p.hover[1] > NLON * 0.62 ? 0 : 1)) / NLON) * 100}%`, top: `${((NLAT - 0.5 - p.hover[0]) / NLAT) * 100}%` }}>{p.probe}</div>
+      )}
       <div className="seam" style={{ left: `${seam}%` }} role="slider" tabIndex={0} aria-label="Compare Timeline Prime and Multiverse" title="Drag to compare"
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(seam)}
         onKeyDown={(e) => { if (e.key === "ArrowLeft") setSeam(Math.max(0, seam - 5)); if (e.key === "ArrowRight") setSeam(Math.min(100, seam + 5)); }}>

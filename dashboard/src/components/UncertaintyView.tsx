@@ -14,22 +14,22 @@ export function UncertaintyView(p: Props) {
   const scale = view === "spread" ? { ...SPREAD, max: p.spreadMax } : PROB;
   const ran = p.spread !== null || p.status === "loading";
   return (
-    <figure className="side">
+    <figure className="thumb glass">
       <figcaption>
-        <span className="side__title">Confidence</span>
+        <span className="thumb__title">Confidence</span>
         <span className="seg seg--mini">
           <button aria-pressed={view === "prob"} onClick={() => setView("prob")}>P(&gt;10 mm)</button>
           <button aria-pressed={view === "spread"} onClick={() => setView("spread")}>Spread</button>
         </span>
       </figcaption>
-      <div className="side__plate" onPointerMove={p.onHover} onPointerLeave={p.onLeave}>
+      <div className="thumb__plate" onPointerMove={p.onHover} onPointerLeave={p.onLeave}>
         <Plate field={view === "spread" ? p.spread : p.pHeavy} scale={scale} outlines={p.outlines} hover={p.hover} loading={p.status === "loading"} error={p.error}
           empty={<button className="btn btn--light" onClick={p.onRun}>Run {p.n}-member ensemble</button>} />
       </div>
-      <div className="side__foot">
+      <div className="thumb__foot">
         <span className="minibar" style={{ background: cssGradient(scale) }} />
         <span>{view === "spread" ? `σ, 0–${p.spreadMax} ${p.unit}` : "runs > 10 mm/day"}</span>
-        {ran && <button className="linkish side__rerun" onClick={p.onRun} disabled={p.status === "loading"}>re-run</button>}
+        {ran && <button className="linkish thumb__rerun" onClick={p.onRun} disabled={p.status === "loading"}>re-run</button>}
       </div>
     </figure>
   );

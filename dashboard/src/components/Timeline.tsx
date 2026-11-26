@@ -14,10 +14,11 @@ export function Timeline({ day, setDay, steps, playing, setPlaying, dateOf }: Pr
     <div className="timeline">
       <button className="text-btn timeline__play" onClick={() => setPlaying(!playing)} aria-label={playing ? "pause" : "play"}>{playing ? "Pause" : "Play"}</button>
       <div className="timeline__track" role="tablist" aria-label="forecast day">
+        <span className="timeline__line" /><span className="timeline__fill" style={{ width: `calc(${(day - 1) / (steps - 1)} * 90%)` }} />
         {Array.from({ length: steps }, (_, k) => k + 1).map((d) => (
           <button key={d} role="tab" aria-selected={d === day} title={`D+${d} · ${dateOf(d)}${JUDGED.has(d) ? " · scored lead" : ""}`}
             className={`tick ${d < day ? "is-past" : ""} ${d === day ? "is-on" : ""} ${JUDGED.has(d) ? "is-judged" : ""}`} onClick={() => { setPlaying(false); setDay(d); }}>
-            {d}
+            <span>{d}</span>
           </button>
         ))}
       </div>

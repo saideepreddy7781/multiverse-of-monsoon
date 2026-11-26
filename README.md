@@ -113,4 +113,4 @@ scripts/                 kit download, submission checks     docs/spec/     prob
 brief/                   2-page project brief
 ```
 
-Data: `india_climate_train.nc` contains modified Copernicus Climate Change Service information (ERA5, Hersbach et al. 2020), CC BY 4.0, via the organisers' kit. It is not committed. Map boundaries: Natural Earth (public domain; India point-of-view national boundary). Fonts: IBM Plex (SIL OFL).
+Data: `india_climate_train.nc` contains modified Copernicus Climate Change Service information (ERA5, Hersbach et al. 2020), CC BY 4.0, via the organisers' kit. It is not committed. Map boundaries: Natural Earth (public domain; India point-of-view national boundary). Fonts: Big Shoulders Display, IBM Plex (SIL OFL).

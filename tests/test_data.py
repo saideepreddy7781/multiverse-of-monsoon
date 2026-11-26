@@ -41,3 +41,13 @@ def test_anomaly_reconstructs_state(rds, dataset):
     x = to_phys((item["target_anom"] + item["clim_seq"]).numpy(), n)
     std = np.array([13.5, 7.6, 2.9, 2.4, 619, 20.5])[None, :, None, None]
     assert (np.abs(x - dataset.X[i + 1:i + 9]) / std).max() < 1e-3
+
+
+def test_vectorised_batch_matches_items(rds, dataset):
+    ds_, _ = rds
+    ds_.to_device(dataset, load_norm(), "cpu")
+    b = ds_.batch(np.array([0, 3, 100]))
+    for j, n in enumerate([0, 3, 100]):
+        it = ds_[n]
+        for k in it:
+            assert np.allclose(b[k][j].numpy(), it[k].numpy(), atol=1e-5), k

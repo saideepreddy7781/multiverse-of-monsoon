@@ -12,8 +12,8 @@ from typing import Sequence
 
 import numpy as np
 
-from .constants import ASSET_DIR, MAX_STEPS, NC, NLAT, NLON, T_IN, TP, load_norm, load_phys_std
-from .transforms import clim_window, doy_from_sincos
+from .constants import ASSET_DIR, LAT, MAX_STEPS, NC, NLAT, NLON, T_IN, TP, load_norm, load_phys_std
+from .transforms import clim_window, day_index, doy_from_sincos, doy_sc_after, to_model, to_phys
 
 T2M_MIN, T2M_MAX = 234.0, 332.0   # strictly inside the judge's [-40, +60] C validity band
 
@@ -74,11 +74,45 @@ class Engine:
         anom = init[-1] - self.clim[doy - 1]
         return clim_w + self.damp[: len(clim_w)] * anom[None]
 
-    def _rollout_net(self, init: np.ndarray, doy: int, steps: int) -> np.ndarray:
-        raise NotImplementedError
-
     def _load_net(self) -> None:
-        raise NotImplementedError
+        import json
+        import torch
+        from .model import TwinNet
+        torch.set_num_threads(4)
+        ck = torch.load(self.asset_dir / "twin.pt", map_location="cpu", weights_only=True)
+        self.net = TwinNet(**ck["meta"]).eval()
+        self.net.load_state_dict(ck["state_dict"])
+        cpath = self.asset_dir / "calib.json"
+        from .calibration import identity_calibration
+        self.calib = json.loads(cpath.read_text()) if cpath.exists() else identity_calibration()
+        self.Zc = to_model(self.clim, self.norm)                                   # [365,6,H,W] model space
+        st = self.static.copy(); st[1] = st[1] / 1000.0
+        self._static_t = torch.from_numpy(st)[None]
+        self._lat_t = torch.from_numpy(LAT.astype("f4"))
+        self._torch = torch
+        self.model_name = "twin-net-v1"
+
+    def _rollout_net(self, init: np.ndarray, doy: int, steps: int) -> np.ndarray:
+        from .calibration import apply_calibration
+        phys, probs = self.raw_net_rollout(init, doy, steps)
+        return apply_calibration(phys, clim_window(self.clim, doy, steps), probs, self.calib)
+
+    def raw_net_rollout(self, init: np.ndarray, doy: int, steps: int):
+        """Uncalibrated TwinNet rollout in physical units + P(tp > 10 mm/day) per step (used by train/calibrate.py)."""
+        from .features import build_features
+        torch = self._torch
+        hist = to_model(init, self.norm) - np.stack([self.Zc[day_index(doy, k)] for k in (-2, -1, 0)])
+        h = torch.from_numpy(hist.astype("f4"))[None]
+        states, probs = [], []
+        with torch.inference_mode():
+            for k in range(1, steps + 1):
+                cn = torch.from_numpy(self.Zc[day_index(doy, k)])[None]
+                sc = torch.tensor([doy_sc_after(doy, k)], dtype=torch.float32)
+                delta, logit = self.net(build_features(h, self._static_t, sc, cn, self._lat_t))
+                nxt = h[:, -1] + delta
+                states.append((nxt + cn)[0].numpy()); probs.append(torch.sigmoid(logit)[0, 0].numpy())
+                h = torch.cat([h[:, 1:], nxt[:, None]], dim=1)
+        return to_phys(np.stack(states), self.norm), np.stack(probs)
 
     @staticmethod
     def _sanitize(out: np.ndarray, clim_w: np.ndarray) -> np.ndarray:

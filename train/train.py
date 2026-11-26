@@ -99,8 +99,7 @@ def _device(name: str) -> torch.device:
 
 def _batches(rds: RolloutDataset, idx: np.ndarray, bs: int, dev):
     for s in range(0, len(idx), bs):
-        items = [rds[int(n)] for n in idx[s:s + bs]]
-        yield {k: torch.stack([it[k] for it in items]).to(dev) for k in items[0]}
+        yield rds.batch(idx[s:s + bs])
 
 
 def train_model(cfg: TrainCfg) -> dict:
@@ -110,6 +109,7 @@ def train_model(cfg: TrainCfg) -> dict:
     ds = load_dataset(cfg.nc); clim = np.load(ASSET_DIR / "clim.npy"); norm = load_norm()
     tr = RolloutDataset(ds, split_starts(ds, set(cfg.years), cfg.max_horizon), cfg.max_horizon, clim, norm)
     va = RolloutDataset(ds, split_starts(ds, set(cfg.val_years), 8), 8, clim, norm)
+    tr.to_device(ds, norm, dev); va.to_device(ds, norm, dev)
     lat = torch.tensor(LAT, dtype=torch.float32, device=dev)
     w = torch.cos(torch.deg2rad(lat)); lat_w = (w / w.mean())[None, None, :, None]
     net = TwinNet(N_FEATURES, cfg.width, cfg.n_blocks).to(dev)
@@ -128,7 +128,7 @@ def train_model(cfg: TrainCfg) -> dict:
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
-            opt.step(); sched.step(); losses.append(float(loss))
+            opt.step(); sched.step(); losses.append(float(loss.detach()))
         net.eval(); sq_all = []
         vidx = np.arange(len(va))[:: max(1, len(va) // 256)]
         with torch.no_grad():

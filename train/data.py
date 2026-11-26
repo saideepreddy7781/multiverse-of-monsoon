@@ -52,6 +52,32 @@ class RolloutDataset:
     def __len__(self):
         return len(self.starts)
 
+    def to_device(self, ds: Dataset, norm, device) -> "RolloutDataset":
+        """Move the whole model-space archive to `device` once, enabling fast vectorised `batch()` gathers."""
+        from twin.transforms import to_model
+        t = self.torch
+        self._Zd = t.from_numpy(to_model(ds.X, norm)).to(device)
+        self._Zcd = t.from_numpy(self.Zc.astype("f4")).to(device)
+        self._heavy = t.from_numpy((ds.X[:, 1] > 10.0).astype("f4")).to(device)
+        self._doy_d = t.from_numpy(ds.doy.astype("int64")).to(device)
+        self._static_d = self.static.to(device)
+        return self
+
+    def batch(self, idx) -> dict:
+        """Vectorised equivalent of stacking __getitem__(n) for n in idx (same calendar convention)."""
+        t = self.torch; dev = self._Zd.device; H = self.horizon
+        i = t.as_tensor(self.starts[np.asarray(idx)], device=dev)
+        d0 = self._doy_d[i]
+        kh = t.arange(-2, 1, device=dev); kf = t.arange(1, H + 1, device=dev)
+        rh = (d0[:, None] - 1 + kh[None]) % 365; rf = (d0[:, None] - 1 + kf[None]) % 365
+        cl = self._Zcd[rf]
+        ang = 2 * np.pi * (d0[:, None] + kf[None]).float() / 365.0
+        return {"hist_anom": self._Zd[i[:, None] + kh[None]] - self._Zcd[rh],
+                "static": self._static_d[None].expand(len(i), -1, -1, -1),
+                "doy_sc_seq": t.stack([t.sin(ang), t.cos(ang)], dim=-1),
+                "clim_seq": cl, "target_anom": self._Zd[i[:, None] + kf[None]] - cl,
+                "target_heavy": self._heavy[i[:, None] + kf[None]][:, :, None]}
+
     def __getitem__(self, n: int) -> dict:
         t = self.torch; i = int(self.starts[n]); d0 = int(self.doy[i]); H = self.horizon
         hist = np.stack([self.Z[i + k] - self.Zc[self._day_index(d0, k)] for k in (-2, -1, 0)])

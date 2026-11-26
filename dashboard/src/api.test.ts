@@ -34,3 +34,19 @@ test("an older request finishing late never overwrites a newer one", async () =>
   release(); await slow;
   expect(live.result).toBe("new");
 });
+
+test("a slow twin times out with a plain-language message, not a raw AbortError", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("fetch", vi.fn((_u: string, init: RequestInit) => new Promise((_r, reject) =>
+    init.signal!.addEventListener("abort", () => reject(new DOMException("signal is aborted without reason", "AbortError"))))));
+  const p = simulate(req);
+  const check = expect(p).rejects.toThrow(/took longer than \d+ s/);
+  await vi.advanceTimersByTimeAsync(60_000);
+  await check;
+  vi.useRealTimers();
+});
+
+test("an unreachable twin says where it looked", async () => {
+  vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("Failed to fetch"); }));
+  await expect(simulate(req)).rejects.toThrow(/can't reach the twin server/i);
+});

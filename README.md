@@ -42,7 +42,8 @@ VITE_TWIN_URL=http://host:8000 npm run dev          # point at another twin serv
 ```
 
 - **One map, two universes**: Timeline Prime and the shocked Multiverse share one plate, split by a draggable seam. A Ripple plate shows Multiverse − Prime. All 6 fields, a day scrubber with real dates (D+1…D+10, judged leads marked, ← → keys), and a "vs reality" toggle against the reanalysis.
-- **Probe**: hover any map to read the state, coordinates and Prime / Multiverse / Δ values at that cell.
+- **Probe**: hover (or tap, on touch screens) any map to read the state, coordinates and Prime / Multiverse / Δ values at that cell.
+- **Responsive**: three columns on desktop, map-first on laptops and tablets, a single column on phones; the page still scrolls normally over the map on touch devices.
 - **Branch the multiverse**: the judge's exact shocks (Warm Bay of Bengal, Monsoon stall; pinned to `make_shock` by a test) and two extra scenarios (Rajasthan heat dome, proto-cyclone) as one-click cards, or paint your own shock in plain terms ("+20 % moisture") by dragging on the map. One click resets to Prime.
 - **Kharif Monsoon Stress Co-pilot**: per-state 10-day rainfall departure in IMD bands (Large Excess … Large Deficient) and heat-stress days (≥ 4.5 K above normal). Rule-based advisories appear when a branch worsens a state's outlook.
 - **Ensemble uncertainty**: 8 deterministic twin runs from smoothed perturbed starts → spread map and P(rain > 10 mm/day).

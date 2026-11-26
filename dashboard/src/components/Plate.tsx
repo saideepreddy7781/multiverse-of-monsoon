@@ -42,7 +42,7 @@ export function Plate({ field, scale, outlines, boxes = [], painted, hover, load
     const dpr = window.devicePixelRatio || 1;
     cv.width = W * dpr; cv.height = H * dpr;
     const ctx = cv.getContext("2d")!; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.fillStyle = "#0b0f1a"; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#f4f6f9"; ctx.fillRect(0, 0, W, H);
     if (field) {
       const img = new ImageData(NLON, NLAT);
       for (let i = 0; i < NLAT; i++) for (let j = 0; j < NLON; j++) {
@@ -58,16 +58,16 @@ export function Plate({ field, scale, outlines, boxes = [], painted, hover, load
     const stroke = (fc: FeatureCollection | null, colour: string, width: number) => {
       if (!fc) return; ctx.beginPath(); path(fc); ctx.strokeStyle = colour; ctx.lineWidth = width; ctx.stroke();
     };
-    stroke(outlines.land, "rgba(236,232,222,0.32)", 0.8);
-    stroke(outlines.states, "rgba(236,232,222,0.22)", 0.5);
-    stroke(outlines.nation, "rgba(252,248,238,0.9)", 1.1);
+    stroke(outlines.land, "rgba(30,41,59,0.35)", 0.7);
+    stroke(outlines.states, "rgba(30,41,59,0.22)", 0.45);
+    stroke(outlines.nation, "rgba(15,23,42,0.85)", 1.1);
     if (painted?.size) {
-      ctx.fillStyle = "rgba(240,128,40,0.42)";
+      ctx.fillStyle = "rgba(234,88,12,0.38)";
       painted.forEach((n) => { const i = Math.floor(n / NLON), j = n % NLON; const [x, y] = toXY(65 + j, 7 + i); ctx.fillRect(x, y, CELL_PX, CELL_PX); });
     }
     for (const [la0, la1, lo0, lo1] of boxes) {
       const [x0, y0] = toXY(lo0, la1), [x1, y1] = toXY(lo1, la0);
-      ctx.setLineDash([5, 4]); ctx.strokeStyle = "#ffb15c"; ctx.lineWidth = 1.5; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0); ctx.setLineDash([]);
+      ctx.setLineDash([5, 4]); ctx.strokeStyle = "#ea580c"; ctx.lineWidth = 1.6; ctx.strokeRect(x0, y0, x1 - x0, y1 - y0); ctx.setLineDash([]);
     }
   }, [field, scale, outlines, boxes, painted]);
 

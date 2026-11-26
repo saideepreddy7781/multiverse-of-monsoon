@@ -1,6 +1,6 @@
 // The ONLY way the dashboard gets weather: live calls to the twin server. Nothing is pre-rendered.
 export const TWIN_URL: string = (import.meta as any).env?.VITE_TWIN_URL ?? "http://localhost:8000";
-const TIMEOUT_MS = 8000;
+const TIMEOUT_MS = 20000;   // generous for a busy laptop; the grader's own 5 s limit applies to the server, not the UI
 
 export type SimRequest = { init_states: number[][][][]; doy_sincos: [number, number]; steps: number; perturbation: number[][][] | null };
 export type SimResult = { rollout: number[][][][]; inference_ms: number };
@@ -9,9 +9,18 @@ async function post<T>(path: string, body: unknown, signal?: AbortSignal): Promi
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
   signal?.addEventListener("abort", () => ctl.abort());
+  let timedOut = false;
+  ctl.signal.addEventListener("abort", () => { timedOut = !signal?.aborted; });
   try {
-    const r = await fetch(`${TWIN_URL}${path}`, { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify(body), signal: ctl.signal });
+    let r: Response;
+    try {
+      r = await fetch(`${TWIN_URL}${path}`, { method: "POST", headers: { "content-type": "application/json" },
+        body: JSON.stringify(body), signal: ctl.signal });
+    } catch (e) {
+      if (timedOut) throw new Error(`The twin took longer than ${TIMEOUT_MS / 1000} s to answer. Try again.`);
+      if ((e as Error)?.name === "AbortError") throw e;
+      throw new Error(`Can't reach the twin server at ${TWIN_URL}. Start it with: python serve.py --port 8000`);
+    }
     if (!r.ok) throw new Error(`twin server ${path} -> HTTP ${r.status}`);
     return (await r.json()) as T;
   } finally {

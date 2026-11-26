@@ -34,6 +34,7 @@ export function CompareMap(p: Props) {
         mode.current = onSeam ? "seam" : p.onPaint ? "paint" : null;
         if (mode.current) e.currentTarget.setPointerCapture(e.pointerId);
         if (mode.current === "paint") paint(cellAt(e));
+        else if (!mode.current) p.setHover(cellAt(e));             // tap-to-read on touch screens
       }}
       onPointerMove={(e) => {
         const c = cellAt(e); p.setHover(c);
@@ -41,7 +42,7 @@ export function CompareMap(p: Props) {
         else if (mode.current === "paint") paint(c);
       }}
       onPointerUp={() => (mode.current = null)}
-      onPointerLeave={() => { if (!mode.current) p.setHover(null); }}>
+      onPointerLeave={(e) => { if (!mode.current && e.pointerType === "mouse") p.setHover(null); }}>
       {/* while painting, show the brush on the Prime side too, or strokes left of the seam would be invisible */}
       <Plate field={p.left} scale={p.scale} outlines={p.outlines} hover={p.hover} loading={p.leftLoading} error={p.error} painted={p.onPaint ? p.painted : undefined} />
       <div className="compare__right" style={{ clipPath: `inset(0 0 0 ${seam}%)` }}>
@@ -57,7 +58,7 @@ export function CompareMap(p: Props) {
       <div className="seam" style={{ left: `${seam}%` }} role="slider" tabIndex={0} aria-label="Compare Timeline Prime and Multiverse" title="Drag to compare"
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(seam)}
         onKeyDown={(e) => { if (e.key === "ArrowLeft") setSeam(Math.max(0, seam - 5)); if (e.key === "ArrowRight") setSeam(Math.min(100, seam + 5)); }}>
-        <span className="seam__grip" />
+        <span className="seam__grip"><i /><i /></span>
       </div>
     </div>
   );

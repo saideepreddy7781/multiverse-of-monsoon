@@ -22,7 +22,7 @@ tr.hl td { background: #eef7f6; font-weight: 600; }
 .diagram div b { display: block; font-size: 7.8pt; color: #0f2a44; }
 .diagram .arrow { flex: 0 0 auto; border: none; background: none; padding: 0; align-self: center; color: #ff9933; font-size: 11pt; }
 .page { page-break-after: always; } .page:last-child { page-break-after: auto; }
-.figrow { display: grid; grid-template-columns: 0.86fr 1.18fr; gap: 4mm; align-items: start; margin-top: 2mm; }
+.figrow { display: grid; grid-template-columns: auto 1fr; gap: 4mm; align-items: start; margin-top: 2mm; }
 .figrow img { display: block; width: auto; max-width: 100%; max-height: 68mm; border-radius: 1.5mm; border: 0.5pt solid #c9d1dc; }
 .cap { font-size: 7.4pt; color: #5b6676; margin-top: 0.6mm; }
 img.shot { width: 100%; border: 0.5pt solid #c9d1dc; border-radius: 1.5mm; margin: 1mm 0 1.5mm; }
@@ -87,13 +87,13 @@ It is bit-deterministic (a zero shock changes nothing). A 10-day rollout takes �
 </section>
 
 <section class="page">
-<h2>Visualisation: an immersive Multiverse console (live, every pixel from <code>/simulate</code>)</h2>
+<h2>Visualisation: a responsive Multiverse console (live, every pixel from <code>/simulate</code>)</h2>
 <img class="shot" src="dashboard.png" alt="dashboard">
 <div class="cols"><div>
 <ul>
 <li><b>One map, two universes.</b> Timeline Prime and the shocked Multiverse share one plate, split by a draggable seam; a Ripple plate shows Multiverse − Prime. Any of the 6 fields, a D+1…D+10 scrubber with real dates (judged leads marked, arrow keys step), and a <i>Reality</i> toggle against the reanalysis.</li>
 <li><b>Branch in one click.</b> The judge's two shocks (unit-tested against <code>make_shock</code>) plus a heat dome and a proto-cyclone as a single-choice list, or paint your own in plain words ("+20 % moisture", drag across the map). Reset returns to Prime.</li>
-<li><b>Probe and confidence.</b> A cursor chip reads the state, coordinates and Prime / Multiverse / Δ at any cell; a pulse ring marks where each shock lands. 8 perturbed-start runs give P(rain &gt; 10 mm/day) or spread; the server stays deterministic.</li>
+<li><b>Probe and confidence.</b> A hover (or tap) chip reads the state, coordinates and Prime / Multiverse / Δ at any cell; a pulse ring marks where each shock lands. 8 perturbed-start runs give P(rain &gt; 10 mm/day) or spread; the server stays deterministic.</li>
 <li><b>Honest coupling.</b> While a request runs or fails, maps are blanked; late replies never overwrite newer ones (tested).</li>
 </ul>
 </div><div>
@@ -107,8 +107,8 @@ It is bit-deterministic (a zero shock changes nothing). A 10-day rollout takes �
 <p class="small">Who uses it: state agriculture departments and crop insurers, to stress-test sowing advisories ("what if the monsoon stalls for a week?") before it happens.</p>
 </div></div>
 <div class="figrow">
-  <div><img src="hero.png" alt="seam comparison"><div class="cap"><b>The seam, D+6 of the judge's monsoon-stall shock.</b> Prime on the left, Multiverse on the right. The cursor chip reads Maharashtra's coast: 11.7 → 11.6 mm/day.</div></div>
-  <div><img src="copilot.png" alt="co-pilot"><div class="cap"><b>Co-pilot for the same branch.</b> The west coast dries (Daman &amp; Diu −10 → −19 %, Gujarat −13 → −18 %), the south-west coast loses its surplus, but no state crosses an IMD band, so no advisory is raised.</div></div>
+  <div style="max-width:62mm"><img src="phone.png" alt="phone view"><div class="cap"><b>Phone, same branch, D+6.</b> One column; tap any cell to read Prime / Multiverse / Δ (here Maharashtra's coast, 11.7 → 11.6 mm/day). Tablet and laptop layouts reflow the same cards.</div></div>
+  <div><img src="copilot.png" alt="co-pilot"><div class="cap"><b>Co-pilot for the monsoon-stall branch.</b> The west coast dries (Daman &amp; Diu −10 → −19 %, Gujarat −13 → −18 %), the south-west coast loses its surplus, but no state crosses an IMD band, so no advisory is raised.</div></div>
 </div>
 </section>
 </body></html>

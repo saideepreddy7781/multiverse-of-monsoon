@@ -33,3 +33,15 @@ def clim_window(clim: np.ndarray, doy: int, steps: int) -> np.ndarray:
     """Climatology for the `steps` days after `doy` (1-based), wrapping across the year end."""
     idx = [(doy + k - 1) % 365 for k in range(1, steps + 1)]
     return np.asarray(clim[idx], "f4")
+
+
+def day_index(doy: int, k: int) -> int:
+    """0-based climatology row for the day k days after `doy` (k=0: that day, k<0: earlier input days).
+    The ONE calendar convention used by both training and inference."""
+    return (int(doy) - 1 + int(k)) % 365
+
+
+def doy_sc_after(doy: int, k: int) -> tuple[float, float]:
+    """[sin, cos] of the day k days after `doy`, in the judge's 365-day convention."""
+    d = int(doy) + int(k)
+    return (math.sin(2 * math.pi * d / 365.0), math.cos(2 * math.pi * d / 365.0))

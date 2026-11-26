@@ -7,6 +7,9 @@ import { ImpactPanel } from "./components/ImpactPanel";
 import { MapCanvas, Outlines } from "./components/MapCanvas";
 import { Draft, ShockPainter } from "./components/ShockPainter";
 import { Timeline } from "./components/Timeline";
+import { UncertaintyView } from "./components/UncertaintyView";
+import { runEnsemble, summarise } from "./ensemble";
+import { DIFF_RANGE } from "./colour";
 import { CHANNELS, flatten, N_CELLS, NLON } from "./grid";
 import { coPilot, StateIndex } from "./impact/coPilot";
 import { heatStressDays, imdCategory, rainDeparturePct } from "./impact/indices";
@@ -37,6 +40,7 @@ function indicesFor(roll: number[][][][], clim: number[][][][], masks: Map<strin
 export default function App() {
   const [, rerender] = useReducer((x: number) => x + 1, 0);
   const live = useRef(new LiveResult<Branch>()).current;
+  const ens = useRef(new LiveResult<number[][][][][]>()).current;
   const [index, setIndex] = useState<{ key: string; label: string }[]>([]);
   const [scenario, setScenario] = useState<Scenario | null>(null);
   const [outlines, setOutlines] = useState<Outlines>({ states: null, nation: null, land: null });
@@ -72,7 +76,20 @@ export default function App() {
     rerender();
   }, [scenario, specs, live]);
 
-  useEffect(() => { run(); }, [run]);
+  useEffect(() => { ens.result = null; ens.status = "idle"; run(); }, [run, ens]);
+
+  const runEns = () => {
+    if (!scenario) return;
+    const pert = specs.length ? buildPerturbation(specs, flatten(scenario.init_states[2])) : null;
+    ens.run(() => runEnsemble({ init_states: scenario.init_states, doy_sincos: scenario.doy_sincos, steps: STEPS, perturbation: pert }, 8, 0.05, 1)).then(rerender);
+    rerender();
+  };
+  const ensSummary = useMemo(() => {
+    if (!ens.result) return null;
+    const s = summarise(ens.result, day, channel); const { scale } = CHANNELS[channel];
+    for (let k = 0; k < s.spread.length; k++) s.spread[k] *= scale;
+    return s;
+  }, [ens.result, day, channel]);
 
   const masks = useMemo(() => (outlines.states ? stateMasks(outlines.states) : new Map<string, Uint8Array>()), [outlines.states]);
   const b = live.result;
@@ -148,6 +165,8 @@ export default function App() {
           <Legend scale={diffScale(channel)} unit={ch.unit} label={`Δ ${ch.key}`} />
         </div>
         <Timeline day={day} setDay={setDay} steps={STEPS} playing={playing} setPlaying={setPlaying} startLabel={start ? fmt(start) : "…"} />
+        <UncertaintyView spread={ensSummary?.spread ?? null} pHeavy={ensSummary?.pHeavy ?? null} spreadMax={DIFF_RANGE[channel] / 2} unit={ch.unit}
+          outlines={outlines} status={ens.status} error={ens.status === "error" ? ens.error : undefined} onRun={runEns} n={8} />
       </main>
 
       <aside className="right">

@@ -5,6 +5,7 @@
 Offline, CPU-only. Loads the engine once at import (weights in twin/assets/), then serves:
   POST /health    -> {"status": "ready", "model_name": ...}
   POST /simulate  -> {"rollout": [steps, 6, 32, 36], "inference_ms": float}
+  POST /climatology -> {"clim": [steps, 6, 32, 36]}   (smoothed day-of-year mean, for the dashboard's anomaly views)
 All arrays are plain nested JSON lists in physical units (K, mm/day, m/s, m/s, Pa, kg/m2).
 """
 import argparse
@@ -13,6 +14,7 @@ import time
 import numpy as np
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
 
 from twin.engine import Engine
 
@@ -21,6 +23,7 @@ _WARM = np.repeat(ENGINE.clim[:1][None], 3, axis=0)[:, 0]
 ENGINE.simulate(_WARM, [0.0, 1.0], 2, None)   # warm-up: cold-start cost is paid before /health says ready
 
 app = FastAPI(title="Multiverse of Monsoon Digital Twin")
+app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["POST", "OPTIONS"], allow_headers=["*"])
 
 
 def _arr(x):
@@ -47,6 +50,16 @@ async def simulate_endpoint(request: Request):
     except (KeyError, TypeError, ValueError) as e:
         raise HTTPException(status_code=422, detail=f"bad request: {type(e).__name__}: {str(e)[:200]}")
     return {"rollout": out.tolist(), "inference_ms": (time.perf_counter() - t0) * 1000.0}
+
+
+@app.post("/climatology")
+async def climatology_endpoint(request: Request):
+    try:
+        body = await request.json()
+        clim = ENGINE.climatology(body["doy_sincos"], int(body["steps"]))
+    except (KeyError, TypeError, ValueError) as e:
+        raise HTTPException(status_code=422, detail=f"bad request: {type(e).__name__}: {str(e)[:200]}")
+    return {"clim": clim.tolist()}
 
 
 if __name__ == "__main__":

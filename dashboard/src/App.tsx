@@ -1,27 +1,29 @@
 import type { FeatureCollection } from "geojson";
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { climatology, health, LiveResult, simulate, SimResult, TWIN_URL } from "./api";
-import { diffScale, VALUE_SCALES } from "./colour";
-import { Legend } from "./components/Legend";
+import { DIFF_RANGE, diffScale, VALUE_SCALES } from "./colour";
+import { BranchDeck, COMPOSE, Custom, FIELD_NAMES, toSpec } from "./components/BranchDeck";
+import { CompareMap } from "./components/CompareMap";
 import { ImpactPanel } from "./components/ImpactPanel";
-import { MapCanvas, Outlines } from "./components/MapCanvas";
-import { Draft, ShockPainter } from "./components/ShockPainter";
+import { Legend } from "./components/Legend";
+import { Cell, cellAt, Outlines, Plate } from "./components/Plate";
 import { Timeline } from "./components/Timeline";
 import { UncertaintyView } from "./components/UncertaintyView";
 import { runEnsemble, summarise } from "./ensemble";
-import { DIFF_RANGE } from "./colour";
-import { CHANNELS, flatten, N_CELLS, NLON } from "./grid";
+import { CHANNELS, flatten, LAT, LON, N_CELLS, NLON } from "./grid";
 import { coPilot, StateIndex } from "./impact/coPilot";
 import { heatStressDays, imdCategory, rainDeparturePct } from "./impact/indices";
 import { stateMasks } from "./impact/stateMasks";
-import { buildPerturbation, ShockSpec } from "./shocks";
+import { buildPerturbation, PRESETS, ShockSpec } from "./shocks";
 
 type Scenario = { key: string; label: string; year: number; doy: number; doy_sincos: [number, number]; init_states: number[][][][]; observed: number[][][][] };
 type Branch = { prime: SimResult; multi: SimResult; clim: number[][][][] };
 const STEPS = 10;
 const DAY_MS = 86400000;
 const dateOf = (year: number, doy: number) => new Date(Date.UTC(year, 0, 1) + (doy - 1) * DAY_MS);
-const fmt = (d: Date) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const fmt = (d: Date, year = true) => d.toLocaleDateString("en-IN", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}), timeZone: "UTC" });
+const fmtV = (v: number) => (Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 10 ? v.toFixed(1) : v.toFixed(2));
+const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${fmtV(Math.abs(v))}`;
 
 /** One day/channel of a [steps,6,32,36] array as display units. */
 function slice(a: number[][][][] | undefined, day: number, c: number): Float32Array | null {
@@ -48,10 +50,12 @@ export default function App() {
   const [channel, setChannel] = useState(1);
   const [day, setDay] = useState(1);
   const [playing, setPlaying] = useState(false);
-  const [specs, setSpecs] = useState<ShockSpec[]>([]);
-  const [draft, setDraft] = useState<Draft>({ channel: 0, op: "add", value: 0, brush: 2, painting: false });
+  const [presetKey, setPresetKey] = useState<string | null>(null);
+  const [customSpecs, setCustomSpecs] = useState<ShockSpec[]>([]);
+  const [custom, setCustom] = useState<Custom>({ channel: 0, amount: COMPOSE[0].def, brush: 2, open: false });
   const [painted, setPainted] = useState<Set<number>>(new Set());
   const [leftView, setLeftView] = useState<"prime" | "observed">("prime");
+  const [hover, setHover] = useState<Cell | null>(null);
 
   useEffect(() => {
     fetch("/scenarios/index.json").then((r) => r.json()).then((ix) => { setIndex(ix); loadScenario(ix[1]?.key ?? ix[0].key); });
@@ -61,7 +65,18 @@ export default function App() {
     ping(); const t = setInterval(ping, 10000); return () => clearInterval(t);
   }, []);
 
+  useEffect(() => {   // arrow keys step through forecast days (not while a slider or form control has focus)
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.closest("input, select, textarea, [role=slider]")) return;
+      if (e.key === "ArrowRight") { setPlaying(false); setDay((d) => Math.min(STEPS, d + 1)); }
+      if (e.key === "ArrowLeft") { setPlaying(false); setDay((d) => Math.max(1, d - 1)); }
+    };
+    window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const loadScenario = (key: string) => fetch(`/scenarios/${key}.json`).then((r) => r.json()).then((s: Scenario) => { setScenario(s); setDay(1); });
+  const specs = useMemo(() => [...(presetKey ? PRESETS[presetKey].specs : []), ...customSpecs], [presetKey, customSpecs]);
 
   const run = useCallback(() => {
     if (!scenario) return;
@@ -92,6 +107,11 @@ export default function App() {
   }, [ens.result, day, channel]);
 
   const masks = useMemo(() => (outlines.states ? stateMasks(outlines.states) : new Map<string, Uint8Array>()), [outlines.states]);
+  const cellState = useMemo(() => {
+    const names: (string | null)[] = new Array(N_CELLS).fill(null);
+    masks.forEach((m, s) => m.forEach((v, k) => { if (v && !names[k]) names[k] = s; }));
+    return names;
+  }, [masks]);
   const b = live.result;
   const impact = useMemo(() => {
     if (!b || !masks.size) return { prime: [], multi: [], adv: [] };
@@ -99,78 +119,113 @@ export default function App() {
     return { prime, multi, adv: coPilot(prime, multi) };
   }, [b, masks]);
 
-  const primeF = leftView === "observed" ? slice(scenario?.observed, day, channel) : slice(b?.prime.rollout, day, channel);
-  const multiF = slice(b?.multi.rollout, day, channel);
+  const hasShock = specs.length > 0;
+  const primeF = useMemo(() => slice(b?.prime.rollout, day, channel), [b, day, channel]);
+  const multiF = useMemo(() => slice(b?.multi.rollout, day, channel), [b, day, channel]);
+  const obsF = useMemo(() => slice(scenario?.observed, day, channel), [scenario, day, channel]);
   const diffF = useMemo(() => {
-    const p = slice(b?.prime.rollout, day, channel), m = slice(b?.multi.rollout, day, channel);
-    if (!p || !m) return null; const d = new Float32Array(N_CELLS); for (let k = 0; k < N_CELLS; k++) d[k] = m[k] - p[k]; return d;
-  }, [b, day, channel]);
+    if (!primeF || !multiF || !hasShock) return null;
+    const d = new Float32Array(N_CELLS); for (let k = 0; k < N_CELLS; k++) d[k] = multiF[k] - primeF[k]; return d;
+  }, [primeF, multiF, hasShock]);
 
   const boxes = specs.flatMap((s) => (s.region.kind === "box" ? [s.region.box] : []));
-  const paintedSpecs = useMemo(() => new Set(specs.flatMap((s) => (s.region.kind === "brush" ? s.region.cells.map(([i, j]) => i * NLON + j) : []))), [specs]);
+  const paintedSpecs = useMemo(() => new Set(customSpecs.flatMap((s) => (s.region.kind === "brush" ? s.region.cells.map(([i, j]) => i * NLON + j) : []))), [customSpecs]);
   const allPainted = useMemo(() => new Set([...painted, ...paintedSpecs]), [painted, paintedSpecs]);
   const start = scenario ? dateOf(scenario.year, scenario.doy) : null;
+  const dayDate = (d: number) => (start ? fmt(new Date(start.getTime() + d * DAY_MS), false) : "…");
   const ch = CHANNELS[channel];
-  const err = live.status === "error" ? `Twin server unreachable (${TWIN_URL}). ${live.error}` : undefined;
+  const err = live.status === "error" ? `Twin server unreachable at ${TWIN_URL}. Start it with: python serve.py --port 8000` : undefined;
   const loading = live.status === "loading";
+  const branchName = presetKey ? PRESETS[presetKey].label + (customSpecs.length ? " + custom" : "") : "Your custom shock";
+  const probeMove = (e: React.PointerEvent<HTMLDivElement>) => setHover(cellAt(e));
+
+  const probe = hover && (() => {
+    const k = hover[0] * NLON + hover[1];
+    const where = `${cellState[k] ?? "Open sea / outside India"} · ${LAT[hover[0]].toFixed(1)}°N ${LON[hover[1]].toFixed(1)}°E`;
+    if (!primeF || !multiF) return <span>{where}</span>;
+    const left = leftView === "observed" && obsF ? obsF[k] : primeF[k];
+    return (<>
+      <span className="probe__where">{where}</span>
+      <span>{leftView === "observed" ? "Reality" : "Prime"} <b>{fmtV(left)}</b>{!hasShock && <i> {ch.unit}</i>}</span>
+      {hasShock && <span>Multiverse <b>{fmtV(multiF[k])}</b></span>}
+      {hasShock && <span className={multiF[k] - primeF[k] < 0 ? "neg" : "pos"}>Δ <b>{signed(multiF[k] - primeF[k])}</b><i> {ch.unit}</i></span>}
+    </>);
+  })();
 
   return (
     <div className="app">
       <header className="top">
-        <div>
-          <p className="eyebrow">Yugaantar DevForge · Track 2 · Multiverse of Monsoon</p>
-          <h1>A climate digital twin of India <em>— and every India that could have been.</em></h1>
+        <div className="brand">
+          <span className="brand__mark" aria-hidden />
+          <div><h1>Multiverse <em>of</em> Monsoon</h1><p>A climate digital twin of India, and every India that could have been</p></div>
         </div>
-        <div className={`status ${server.ok ? "status--ok" : "status--down"}`}>
-          <span className="dot" />{server.name}
-          {b && <span className="ms">{b.prime.inference_ms.toFixed(0)} ms / 10-day rollout</span>}
+        <label className="start">
+          <span>Starting from</span>
+          <select value={scenario?.key ?? ""} onChange={(e) => loadScenario(e.target.value)}>
+            {index.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+          </select>
+        </label>
+        <div className={`status ${server.ok ? "is-ok" : "is-down"}`}>
+          <span className="status__dot" />
+          <span>{server.ok ? <>live · <b>{server.name}</b></> : server.name}</span>
+          {b && <span className="status__ms">{b.prime.inference_ms.toFixed(0)} ms / 10-day run</span>}
         </div>
       </header>
 
-      <aside className="rail">
-        <section className="panel">
-          <h3>Starting state</h3>
-          <div className="scenarios">
-            {index.map((s) => <button key={s.key} className={`scen ${scenario?.key === s.key ? "scen--on" : ""}`} onClick={() => loadScenario(s.key)}>{s.label}</button>)}
-          </div>
-          <p className="hint">Real ERA5-derived states from the training set. Every map is a live call to the twin.</p>
-        </section>
-        <section className="panel">
-          <h3>Field</h3>
-          <div className="tabs">{CHANNELS.map((c, i) => <button key={c.key} className={i === channel ? "on" : ""} onClick={() => setChannel(i)}>{c.key}</button>)}</div>
-        </section>
-        <ShockPainter specs={specs} setSpecs={setSpecs} draft={draft} setDraft={setDraft} paintedCount={painted.size}
-          commitPaint={() => { setSpecs([...specs, { channel: draft.channel, op: draft.op, value: draft.value, region: { kind: "brush", cells: [...painted].map((n) => [Math.floor(n / NLON), n % NLON]) } }]); setPainted(new Set()); setDraft({ ...draft, painting: false }); }}
-          clearPaint={() => setPainted(new Set())} />
-      </aside>
-
       <main className="stage">
-        <div className="stage__head">
-          <h2>{ch.label} <span>· day {day} after {start ? fmt(start) : "…"}{start && ` → ${fmt(new Date(start.getTime() + day * DAY_MS))}`}</span></h2>
+        <div className="stage__bar">
+          <div className="fields" role="tablist" aria-label="field">
+            {FIELD_NAMES.map((n, i) => <button key={n} role="tab" aria-selected={i === channel} onClick={() => setChannel(i)}>{n}</button>)}
+          </div>
           <div className="seg">
-            <button className={leftView === "prime" ? "on" : ""} onClick={() => setLeftView("prime")}>Twin</button>
-            <button className={leftView === "observed" ? "on" : ""} onClick={() => setLeftView("observed")}>Observed</button>
+            <button aria-pressed={leftView === "prime"} onClick={() => setLeftView("prime")}>Twin</button>
+            <button aria-pressed={leftView === "observed"} onClick={() => setLeftView("observed")} title="real reanalysis for the same days">vs reality</button>
           </div>
         </div>
-        <div className="maps">
-          <MapCanvas field={primeF} scale={VALUE_SCALES[channel]} outlines={outlines} title={leftView === "observed" ? "Observed (reanalysis)" : "Timeline Prime"}
-            subtitle={leftView === "observed" ? "what actually happened" : "unperturbed twin"} loading={leftView === "prime" && loading} error={leftView === "prime" ? err : undefined} />
-          <MapCanvas field={multiF} scale={VALUE_SCALES[channel]} outlines={outlines} title="Multiverse" subtitle={specs.length ? `${specs.length} shock(s) applied` : "no shock"}
-            boxes={boxes} painted={allPainted} accent brush={draft.brush} loading={loading} error={err}
-            onPaint={draft.painting ? (cells) => setPainted((p) => { const q = new Set(p); cells.forEach(([i, j]) => i >= 0 && i < 32 && j >= 0 && j < 36 && q.add(i * NLON + j)); return q; }) : undefined} />
-          <MapCanvas field={diffF} scale={diffScale(channel)} outlines={outlines} title="Ripple" subtitle="Multiverse − Prime" boxes={boxes} loading={loading} error={err} />
+
+        <div className="stage__head">
+          <h2>{FIELD_NAMES[channel]} <span>on {dayDate(day)}</span></h2>
+          <p>day {day} of {STEPS} · from {start ? fmt(start) : "…"} · drag the seam to compare</p>
         </div>
-        <div className="legends">
-          <Legend scale={VALUE_SCALES[channel]} unit={ch.unit} label={ch.key} />
-          <Legend scale={diffScale(channel)} unit={ch.unit} label={`Δ ${ch.key}`} />
+
+        <div className="plates">
+          <figure className="hero">
+            <CompareMap left={leftView === "observed" ? obsF : primeF} right={multiF} scale={VALUE_SCALES[channel]} outlines={outlines}
+              leftLabel={leftView === "observed" ? "Reality" : "Timeline Prime"} leftSub={leftView === "observed" ? "reanalysis" : "no shock"}
+              rightLabel="Multiverse" rightSub={hasShock ? branchName : "same as Prime until you branch"}
+              boxes={boxes} painted={allPainted} hover={hover} setHover={setHover} brush={custom.brush}
+              onPaint={custom.open ? (cells) => setPainted((p) => { const q = new Set(p); cells.forEach(([i, j]) => i >= 0 && i < 32 && j >= 0 && j < 36 && q.add(i * NLON + j)); return q; }) : undefined}
+              loading={loading} leftLoading={leftView === "prime" && loading} error={err} />
+            <figcaption className="probe">{probe ?? <span className="quiet">Hover any map to read values{custom.open ? " · drag on this map to paint your shock" : ""}</span>}</figcaption>
+            <Legend scale={VALUE_SCALES[channel]} unit={ch.unit} />
+          </figure>
+
+          <div className="sidecol">
+            <figure className="side">
+              <figcaption><span className="side__title">Ripple</span><span className="side__sub">Multiverse − Prime</span></figcaption>
+              <div className="side__plate" onPointerMove={probeMove} onPointerLeave={() => setHover(null)}>
+                <Plate field={diffF} scale={diffScale(channel)} outlines={outlines} boxes={boxes} hover={hover} loading={hasShock && loading} error={err}
+                  empty={<span>Where a shock spreads.<br />Pick one on the right →</span>} />
+              </div>
+              <div className="side__foot"><Legend scale={diffScale(channel)} unit={ch.unit} diverging /></div>
+            </figure>
+            <UncertaintyView spread={ensSummary?.spread ?? null} pHeavy={ensSummary?.pHeavy ?? null} spreadMax={DIFF_RANGE[channel] / 2} unit={ch.unit}
+              fieldName={FIELD_NAMES[channel]} outlines={outlines} status={ens.status} error={ens.status === "error" ? ens.error : undefined} onRun={runEns} n={8}
+              hover={hover} onHover={probeMove} onLeave={() => setHover(null)} />
+          </div>
         </div>
-        <Timeline day={day} setDay={setDay} steps={STEPS} playing={playing} setPlaying={setPlaying} startLabel={start ? fmt(start) : "…"} />
-        <UncertaintyView spread={ensSummary?.spread ?? null} pHeavy={ensSummary?.pHeavy ?? null} spreadMax={DIFF_RANGE[channel] / 2} unit={ch.unit}
-          outlines={outlines} status={ens.status} error={ens.status === "error" ? ens.error : undefined} onRun={runEns} n={8} />
+
+        <Timeline day={day} setDay={setDay} steps={STEPS} playing={playing} setPlaying={setPlaying} dateOf={dayDate} />
       </main>
 
-      <aside className="right">
-        <ImpactPanel prime={impact.prime} multi={impact.multi} advisories={impact.adv} hasShock={specs.length > 0} />
+      <aside className="deck">
+        <BranchDeck presetKey={presetKey} choosePreset={setPresetKey} customSpecs={customSpecs}
+          removeCustom={(n) => setCustomSpecs(customSpecs.filter((_, m) => m !== n))}
+          reset={() => { setPresetKey(null); setCustomSpecs([]); setPainted(new Set()); }}
+          custom={custom} setCustom={setCustom} paintedCount={painted.size} busy={loading}
+          applyCustom={() => { setCustomSpecs([...customSpecs, toSpec(custom, [...painted].map((n) => [Math.floor(n / NLON), n % NLON]))]); setPainted(new Set()); }}
+          clearPaint={() => setPainted(new Set())} />
+        <ImpactPanel prime={impact.prime} multi={impact.multi} advisories={impact.adv} hasShock={hasShock} branchName={branchName} />
       </aside>
     </div>
   );

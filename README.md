@@ -41,8 +41,9 @@ cd dashboard && npm install && npm run dev          # http://localhost:5173 (ser
 VITE_TWIN_URL=http://host:8000 npm run dev          # point at another twin server
 ```
 
-- **Prime / Multiverse / Ripple maps** for all 6 channels, a day scrubber (D+1…D+10, judged leads marked), and a "Twin vs Observed" toggle.
-- **Shock painter**: the judge's exact presets (Warm Bay of Bengal, Monsoon stall; pinned to `make_shock` by a test), extra presets (Rajasthan heat dome, proto-cyclone), or paint any region / channel / strength on the map.
+- **One map, two universes**: Timeline Prime and the shocked Multiverse share one plate, split by a draggable seam. A Ripple plate shows Multiverse − Prime. All 6 fields, a day scrubber with real dates (D+1…D+10, judged leads marked, ← → keys), and a "vs reality" toggle against the reanalysis.
+- **Probe**: hover any map to read the state, coordinates and Prime / Multiverse / Δ values at that cell.
+- **Branch the multiverse**: the judge's exact shocks (Warm Bay of Bengal, Monsoon stall; pinned to `make_shock` by a test) and two extra scenarios (Rajasthan heat dome, proto-cyclone) as one-click cards, or paint your own shock in plain terms ("+20 % moisture") by dragging on the map. One click resets to Prime.
 - **Kharif Monsoon Stress Co-pilot**: per-state 10-day rainfall departure in IMD bands (Large Excess … Large Deficient) and heat-stress days (≥ 4.5 K above normal). Rule-based advisories appear when a branch worsens a state's outlook.
 - **Ensemble uncertainty**: 8 deterministic twin runs from smoothed perturbed starts → spread map and P(rain > 10 mm/day).
 
@@ -112,4 +113,4 @@ scripts/                 kit download, submission checks     docs/spec/     prob
 brief/                   2-page project brief
 ```
 
-Data: `india_climate_train.nc` contains modified Copernicus Climate Change Service information (ERA5, Hersbach et al. 2020), CC BY 4.0, via the organisers' kit. It is not committed. Map boundaries: Natural Earth (public domain; India point-of-view national boundary). Fonts: Fraunces, IBM Plex (SIL OFL).
+Data: `india_climate_train.nc` contains modified Copernicus Climate Change Service information (ERA5, Hersbach et al. 2020), CC BY 4.0, via the organisers' kit. It is not committed. Map boundaries: Natural Earth (public domain; India point-of-view national boundary). Fonts: Instrument Serif, IBM Plex (SIL OFL).

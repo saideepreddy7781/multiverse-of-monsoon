@@ -22,8 +22,8 @@ tr.hl td { background: #eef7f6; font-weight: 600; }
 .diagram div b { display: block; font-size: 7.8pt; color: #0f2a44; }
 .diagram .arrow { flex: 0 0 auto; border: none; background: none; padding: 0; align-self: center; color: #ff9933; font-size: 11pt; }
 .page { page-break-after: always; } .page:last-child { page-break-after: auto; }
-.figrow { display: grid; grid-template-columns: 1.52fr 1fr; gap: 4mm; align-items: start; margin-top: 2mm; }
-.figrow img { width: 100%; border-radius: 1.5mm; border: 0.5pt solid #c9d1dc; }
+.figrow { display: grid; grid-template-columns: 0.86fr 1.18fr; gap: 4mm; align-items: start; margin-top: 2mm; }
+.figrow img { display: block; width: auto; max-width: 100%; max-height: 68mm; border-radius: 1.5mm; border: 0.5pt solid #c9d1dc; }
 .cap { font-size: 7.4pt; color: #5b6676; margin-top: 0.6mm; }
 img.shot { width: 100%; border: 0.5pt solid #c9d1dc; border-radius: 1.5mm; margin: 1mm 0 1.5mm; }
 .small { font-size: 7.5pt; color: #4b5563; }
@@ -91,9 +91,9 @@ It is bit-deterministic (a zero shock changes nothing). A 10-day rollout takes �
 <img class="shot" src="dashboard.png" alt="dashboard">
 <div class="cols"><div>
 <ul>
-<li><b>Timeline Prime / Multiverse / Ripple.</b> Three synchronised maps for any of the 6 fields, a D+1…D+10 scrubber (judged leads marked), and a <i>Twin vs Observed</i> toggle against the real reanalysis.</li>
-<li><b>Shock painter</b> for the live judge test. The judge's exact presets (unit-tested against <code>make_shock</code>), extra scenarios (Rajasthan heat dome, proto-cyclone), or paint any region with any field and strength (add Δ or scale %).</li>
-<li><b>Ensemble uncertainty.</b> 8 deterministic runs from spatially smoothed perturbed starts → spread map and P(rain &gt; 10 mm/day). The server stays deterministic.</li>
+<li><b>One map, two universes.</b> Timeline Prime and the shocked Multiverse share one plate, split by a draggable seam; a Ripple plate shows Multiverse − Prime. Any of the 6 fields, a D+1…D+10 scrubber with real dates (judged leads marked, arrow keys step), and a <i>vs reality</i> toggle against the reanalysis.</li>
+<li><b>Branch in one click.</b> The judge's two shocks (unit-tested against <code>make_shock</code>) plus a heat dome and a proto-cyclone as single-choice cards, or paint your own in plain words ("+20 % moisture", drag across the map). Reset returns to Prime.</li>
+<li><b>Probe and confidence.</b> Hovering any plate reads the state, coordinates and Prime / Multiverse / Δ values at that cell. 8 perturbed-start runs give P(rain &gt; 10 mm/day) or spread; the server stays deterministic.</li>
 <li><b>Honest coupling.</b> While a request runs or fails, maps are blanked; late replies never overwrite newer ones (tested).</li>
 </ul>
 </div><div>
@@ -104,12 +104,11 @@ It is bit-deterministic (a zero shock changes nothing). A 10-day rollout takes �
 <li><b>Heat-stress days</b>: state-mean temperature ≥ 4.5 K above normal (the IMD heatwave departure criterion, applied to daily means).</li>
 <li><b>Advisories</b> when a branch worsens a state's outlook, naming its main kharif crop (rule-based, no LLM).</li>
 </ul>
-<p><b>Example (active monsoon spell, 15 Jul 2021 + judge's <i>monsoon stall</i> shock):</b> with weaker onshore westerlies the twin pulls 10-day rain down along the west coast: Daman &amp; Diu −10 → −19 %, Gujarat −13 → −18 %, Maharashtra −6 → −11 %, Goa +11 → +4 %, Karnataka +16 → +8 %, while interior states move by ≤ 1 point. The signal follows the physics (less moisture pushed onto the Western Ghats), yet no state leaves the IMD <i>Normal</i> band, so the co-pilot says plainly that no outlook worsens and issues no advisory.</p>
 <p class="small">Who uses it: state agriculture departments and crop insurers, to stress-test sowing advisories ("what if the monsoon stalls for a week?") before it happens.</p>
 </div></div>
 <div class="figrow">
-  <div><img src="stall_ripple.png" alt="monsoon stall ripple"><div class="cap"><b>Live judge shock, D+6:</b> −40 % Arabian Sea wind (dashed box). Ripple = Multiverse − Prime rain: drying hugs the Western Ghats, where weaker westerlies lift less moisture, and a small echo appears inland. Nothing far away moves.</div></div>
-  <div><img src="ensemble.png" alt="ensemble"><div class="cap"><b>Ensemble view</b> for the same branch: 8 perturbed-start runs give a spread map and P(rain &gt; 10 mm/day). It tells a planner where the branch is robust and where it is a coin flip.</div></div>
+  <div><img src="hero.png" alt="seam comparison"><div class="cap"><b>The seam, D+6 of the judge's monsoon-stall shock.</b> Prime on the left, Multiverse on the right. The probe reads Maharashtra's coast: 11.7 → 11.6 mm/day.</div></div>
+  <div><img src="copilot.png" alt="co-pilot"><div class="cap"><b>Co-pilot for the same branch.</b> The west coast dries (Daman &amp; Diu −10 → −19 %, Gujarat −13 → −18 %), the south-west coast loses its surplus, but no state crosses an IMD band, so no advisory is raised.</div></div>
 </div>
 </section>
 </body></html>

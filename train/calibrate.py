@@ -76,7 +76,7 @@ def main(ckpt: Path, nc: Path, n: int, out: Path) -> dict:
     calib = identity_calibration(); calib["beta"] = fit_beta(raw, clim, truth)
     base = points(calib, raw, probs, clim, truth, pers, clim_ref)
     print("beta only:", {k: round(v, 3) for k, v in base.items()})
-    grid = [2.0] + [round(x, 2) for x in np.arange(0.15, 0.75, 0.05)]
+    grid = [2.0] + [round(float(x), 2) for x in np.arange(0.15, 0.96, 0.05)]
     for _ in range(2):
         for k in LEADS:
             best = None

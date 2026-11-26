@@ -108,10 +108,20 @@ if __name__ == "__main__":
     ap.add_argument("--nc", default="data/india_climate_train.nc")
     ap.add_argument("--random", type=int, default=0)
     ap.add_argument("--mode", default="auto")
+    ap.add_argument("--val-ckpt", default=None, help="honest held-out run: this checkpoint + <=2019 climatology + calib.json")
     a = ap.parse_args()
     from train.data import load_dataset
     from twin.engine import Engine
-    ds = load_dataset(a.nc); eng = Engine(mode=a.mode); w = named_windows(ds)
+    ds = load_dataset(a.nc); w = named_windows(ds)
+    if a.val_ckpt:
+        import json, tempfile
+        from pathlib import Path
+        from twin.constants import ASSET_DIR
+        from train.calibrate import validation_assets
+        calib = json.loads((ASSET_DIR / "calib.json").read_text()) if (ASSET_DIR / "calib.json").exists() else None
+        eng = Engine(asset_dir=validation_assets(ds, Path(a.val_ckpt), Path(tempfile.mkdtemp()), calib), mode="net")
+    else:
+        eng = Engine(mode=a.mode)
     print(report(score_engine(eng, ds, w["windows"], w["shock"]), f"{eng.model_name}: 5 named windows"))
     if a.random:
         print(report(score_engine(eng, ds, random_windows(ds, a.random), w["shock"]), f"{eng.model_name}: {a.random} random windows"))

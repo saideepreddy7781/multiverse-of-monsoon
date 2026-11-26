@@ -1,0 +1,10 @@
+.superpowers/
+data/
+runs/
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.pytest_cache/
+dashboard/dist/
+.DS_Store

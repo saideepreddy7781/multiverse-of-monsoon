@@ -1,0 +1,44 @@
+[
+ {
+  "key": "monsoon_onset",
+  "label": "Monsoon onset over Kerala, early June 2021",
+  "year": 2021,
+  "doy": 155
+ },
+ {
+  "key": "active_monsoon",
+  "label": "Active monsoon spell, mid-July 2021",
+  "year": 2021,
+  "doy": 196
+ },
+ {
+  "key": "kerala_floods",
+  "label": "Kerala extreme rainfall, mid-August 2018",
+  "year": 2018,
+  "doy": 226
+ },
+ {
+  "key": "heatwave",
+  "label": "North India heatwave, early June 2019",
+  "year": 2019,
+  "doy": 152
+ },
+ {
+  "key": "cyclone_amphan",
+  "label": "Super cyclone Amphan, Bay of Bengal, May 2020",
+  "year": 2020,
+  "doy": 139
+ },
+ {
+  "key": "cyclone_tauktae",
+  "label": "Cyclone Tauktae, Arabian Sea, May 2021",
+  "year": 2021,
+  "doy": 133
+ },
+ {
+  "key": "winter_wd",
+  "label": "Western disturbance, January 2021",
+  "year": 2021,
+  "doy": 20
+ }
+]

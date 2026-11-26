@@ -40,7 +40,8 @@ class TrainCfg:
     device: str = "auto"
     select_best: bool = True
     max_batches: int = 0          # >0 caps batches per epoch (smoke tests)
-    noise: float = 0.05           # input noise, model-space units
+    noise: float = 0.0            # input noise, model-space units. Off by default: 0.05 std (~0.7 K) is comparable to a real
+                                  # day-to-day t2m change and taught the net to distrust its last input day (t2m SS < 0, measured).
     shock_prob: float = 0.0       # share of samples given a random local box perturbation on the last input day.
                                   # Off by default: with unchanged targets it teaches the net to ERASE shocks (measured).
     bce_weight: float = 0.3
@@ -55,6 +56,18 @@ def horizon_for(epoch: int, cfg: TrainCfg) -> int:
 
 def lead_weights(h: int) -> torch.Tensor:
     return torch.tensor([2.0 if k in (1, 4, 8) else 1.0 for k in range(1, h + 1)])
+
+
+def reference_weights(rds: RolloutDataset, lat_w: torch.Tensor, n: int = 2048, seed: int = 0) -> torch.Tensor:
+    """[H, 6] weights 1 / ref_k,c^2 where ref is the better of persistence and climatology (lat-weighted MSE, model space),
+    normalised to mean 1. Turns the loss into the judge's metric: per-channel error RELATIVE to the best reference."""
+    idx = np.random.default_rng(seed).choice(len(rds), size=min(n, len(rds)), replace=False)
+    b = rds.batch(idx)
+    tgt, last = b["target_anom"], b["hist_anom"][:, -1:]
+    pers = ((tgt - last) ** 2 * lat_w[:, None]).mean(dim=(0, 3, 4))      # [H, 6]
+    clim = (tgt ** 2 * lat_w[:, None]).mean(dim=(0, 3, 4))
+    w = 1.0 / torch.minimum(pers, clim).clamp_min(1e-6)
+    return w / w.mean()
 
 
 def random_box_shock(hist: torch.Tensor, prob: float, gen: torch.Generator) -> torch.Tensor:
@@ -72,7 +85,7 @@ def random_box_shock(hist: torch.Tensor, prob: float, gen: torch.Generator) -> t
 
 
 def rollout_loss(net, batch: dict, h: int, lat: torch.Tensor, lat_w: torch.Tensor, cfg: TrainCfg,
-                 gen: torch.Generator | None = None, train: bool = True):
+                 gen: torch.Generator | None = None, train: bool = True, ref_w: torch.Tensor | None = None):
     hist = batch["hist_anom"]
     if train:
         hist = random_box_shock(hist, cfg.shock_prob, gen) if cfg.shock_prob > 0 else hist
@@ -85,11 +98,12 @@ def rollout_loss(net, batch: dict, h: int, lat: torch.Tensor, lat_w: torch.Tenso
         delta, logit = net(feats)
         nxt = hist[:, -1] + delta
         err = (nxt - batch["target_anom"][:, k]) ** 2 * lat_w
+        werr = err * ref_w[k][None, :, None, None] if ref_w is not None else err
         bce = F.binary_cross_entropy_with_logits(logit, batch["target_heavy"][:, k], pos_weight=pw)
-        total = total + wk[k] * (err.mean() + cfg.bce_weight * bce)
+        total = total + wk[k] * (werr.mean() + cfg.bce_weight * bce)
         sq.append(err.mean(dim=(0, 2, 3)).detach())
         hist = torch.cat([hist[:, 1:], nxt[:, None]], dim=1)
-    return total / wk.sum(), torch.stack(sq)  # sq: [h, 6] lat-weighted MSE per lead and channel
+    return total / wk.sum(), torch.stack(sq)  # sq: [h, 6] lat-weighted (unweighted-by-ref) MSE per lead and channel
 
 
 def _device(name: str) -> torch.device:
@@ -113,6 +127,8 @@ def train_model(cfg: TrainCfg) -> dict:
     tr.to_device(ds, norm, dev); va.to_device(ds, norm, dev)
     lat = torch.tensor(LAT, dtype=torch.float32, device=dev)
     w = torch.cos(torch.deg2rad(lat)); lat_w = (w / w.mean())[None, None, :, None]
+    ref_w = reference_weights(tr, lat_w)
+    ref_w_val = reference_weights(va, lat_w)
     net = TwinNet(N_FEATURES, cfg.width, cfg.n_blocks).to(dev)
     opt = torch.optim.AdamW(net.parameters(), lr=cfg.lr, weight_decay=1e-4)
     nb = math.ceil(len(tr) / cfg.batch); nb = min(nb, cfg.max_batches) if cfg.max_batches else nb
@@ -125,7 +141,7 @@ def train_model(cfg: TrainCfg) -> dict:
         order = rng.permutation(len(tr))[: nb * cfg.batch]
         for batch in _batches(tr, order, cfg.batch, dev):
             batch = {k: (v[:, :h] if k in ("doy_sc_seq", "clim_seq", "target_anom", "target_heavy") else v) for k, v in batch.items()}
-            loss, _ = rollout_loss(net, batch, h, lat, lat_w, cfg, gen, train=True)
+            loss, _ = rollout_loss(net, batch, h, lat, lat_w, cfg, gen, train=True, ref_w=ref_w[:h])
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
@@ -135,8 +151,10 @@ def train_model(cfg: TrainCfg) -> dict:
         with torch.no_grad():
             for batch in _batches(va, vidx, 64, dev):
                 sq_all.append(rollout_loss(net, batch, 8, lat, lat_w, cfg, train=False)[1].cpu())
-        lead_ch = torch.stack(sq_all).mean(0).sqrt()       # [8, 6]
-        vr = float(lead_ch.mean())
+        mse = torch.stack(sq_all).mean(0)                   # [8, 6]
+        lead_ch = mse.sqrt()
+        rel = (mse * ref_w_val.cpu()).sqrt()                # error relative to the best reference (judge-aligned)
+        vr = float(rel[[0, 3, 7]].mean())
         hist["train_loss"].append(float(np.mean(losses))); hist["val_rmse"].append(vr); hist["val_rmse_lead_ch"].append(lead_ch.tolist())
         print(f"epoch {ep:3d} h={h} loss {hist['train_loss'][-1]:.4f} val_rmse {vr:.4f} "
               f"lead1 {lead_ch[0].mean():.3f} lead4 {lead_ch[3].mean():.3f} lead8 {lead_ch[7].mean():.3f} ({time.time()-t0:.0f}s)", flush=True)
@@ -164,7 +182,8 @@ if __name__ == "__main__":
     ap.add_argument("--out", type=Path, default=TrainCfg.out); ap.add_argument("--device", default="auto")
     ap.add_argument("--bce-weight", type=float, default=0.3)
     ap.add_argument("--shock-prob", type=float, default=0.0)
+    ap.add_argument("--noise", type=float, default=0.0)
     a = ap.parse_args()
     train_model(TrainCfg(nc=a.nc, years=_years(a.years), val_years=_years(a.val_years), epochs=a.epochs, width=a.width,
                          n_blocks=a.n_blocks, lr=a.lr, max_horizon=a.max_horizon, select_best=not a.no_select, out=a.out,
-                         device=a.device, bce_weight=a.bce_weight, shock_prob=a.shock_prob))
+                         device=a.device, bce_weight=a.bce_weight, shock_prob=a.shock_prob, noise=a.noise))

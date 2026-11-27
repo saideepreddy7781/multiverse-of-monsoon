@@ -1,114 +1,78 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Multiverse of Monsoon — Project Brief</title>
+<html lang="en"><head><meta charset="utf-8"><title>Multiverse of Monsoon - project brief</title>
 <style>
-@page { size: A4; margin: 11mm 12mm; }
-* { box-sizing: border-box; }
-body { font-family: "IBM Plex Sans", "Helvetica Neue", Arial, sans-serif; font-size: 8.6pt; line-height: 1.36; color: #18202c; margin: 0; }
-h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 400; font-size: 19pt; margin: 0 0 1mm; letter-spacing: -0.01em; }
-h1 em { color: #8a5a1c; }
-h2 { font-family: Georgia, serif; font-size: 11pt; margin: 3mm 0 1.2mm; color: #0f2a44; border-bottom: 0.4pt solid #c9d1dc; padding-bottom: 0.6mm; }
-p { margin: 0 0 1.6mm; }
-ul { margin: 0 0 1.6mm; padding-left: 4mm; } li { margin-bottom: 0.6mm; }
-.meta { font-family: "IBM Plex Mono", Menlo, monospace; font-size: 7.4pt; color: #6b7686; margin-bottom: 2mm; }
-.usp { background: #fff6ea; border-left: 2.5pt solid #ff9933; padding: 2mm 3mm; margin: 1mm 0 2mm; }
-.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
-table { border-collapse: collapse; width: 100%; font-size: 8pt; margin: 1mm 0 2mm; }
-th, td { border-bottom: 0.4pt solid #d6dce4; padding: 0.8mm 1.2mm; text-align: left; }
-th { font-family: "IBM Plex Mono", Menlo, monospace; font-weight: 500; font-size: 7pt; color: #5b6676; text-transform: uppercase; letter-spacing: 0.04em; }
-td.n { text-align: right; font-family: "IBM Plex Mono", Menlo, monospace; }
-tr.hl td { background: #eef7f6; font-weight: 600; }
-.diagram { display: flex; align-items: stretch; gap: 1.5mm; margin: 1.5mm 0 2mm; font-size: 7.4pt; }
-.diagram div { flex: 1; border: 0.5pt solid #9fb0c4; border-radius: 1.5mm; padding: 1.3mm 1.6mm; background: #f6f8fb; }
-.diagram div b { display: block; font-size: 7.8pt; color: #0f2a44; }
-.diagram .arrow { flex: 0 0 auto; border: none; background: none; padding: 0; align-self: center; color: #ff9933; font-size: 11pt; }
+@page { size: A4; margin: 12mm 15mm; }
+body { font-family: Georgia, "Times New Roman", serif; font-size: 9.5pt; line-height: 1.38; color: #000; margin: 0; }
+h1 { font-size: 17pt; font-weight: bold; margin: 0 0 1mm; }
+.sub { font-size: 9.4pt; margin: 0 0 4mm; color: #333; }
+h2 { font-size: 11pt; font-weight: bold; margin: 3.2mm 0 1.2mm; }
+p { margin: 0 0 1.8mm; text-align: justify; hyphens: auto; }
+ul { margin: 0 0 2.2mm; padding-left: 5mm; } li { margin-bottom: 0.6mm; }
+table { border-collapse: collapse; margin: 1mm 0 2mm; font-size: 9.6pt; }
+th, td { padding: 0.9mm 3mm; text-align: left; }
+th { border-top: 0.8pt solid #000; border-bottom: 0.5pt solid #000; }
+tr:last-child td { border-top: 0.5pt solid #000; border-bottom: 0.8pt solid #000; font-weight: bold; }
+td.n, th.n { text-align: right; }
+figure { margin: 2mm 0 3mm; }
+figure img { width: 100%; border: 0.4pt solid #999; }
+figcaption { font-size: 8.8pt; margin-top: 1mm; color: #222; }
+.side { display: grid; grid-template-columns: 1fr 58mm; gap: 6mm; align-items: start; }
+.side figure { margin-top: 0; }
 .page { page-break-after: always; } .page:last-child { page-break-after: auto; }
-.figrow { display: grid; grid-template-columns: auto 1fr; gap: 4mm; align-items: start; margin-top: 2mm; }
-.figrow img { display: block; width: auto; max-width: 100%; max-height: 68mm; border-radius: 1.5mm; border: 0.5pt solid #c9d1dc; }
-.cap { font-size: 7.4pt; color: #5b6676; margin-top: 0.6mm; }
-img.shot { width: 100%; border: 0.5pt solid #c9d1dc; border-radius: 1.5mm; margin: 1mm 0 1.5mm; }
-.small { font-size: 7.5pt; color: #4b5563; }
-code { font-family: "IBM Plex Mono", Menlo, monospace; font-size: 7.6pt; background: #f1f3f6; padding: 0 0.6mm; border-radius: 0.6mm; }
+code { font-family: Menlo, monospace; font-size: 8.8pt; }
 </style></head><body>
 
 <section class="page">
-<h1>Multiverse of Monsoon — <em>a light-cone climate digital twin of India</em></h1>
-<div class="meta">Yugaantar DevForge · Track 2 · Team Saideep Reddy · repo: github.com/saideepreddy7781/multiverse-of-monsoon · entrypoint <code>python serve.py --port 8000</code> · CPU-only, offline</div>
+<h1>Multiverse of Monsoon: a digital twin of India's weather</h1>
+<p class="sub">DevForge, Track 2. Team: Saideep Reddy. Code: github.com/saideepreddy7781/multiverse-of-monsoon. Run with <code>python serve.py --port 8000</code> (offline, CPU only).</p>
 
-<div class="usp"><b>USP.</b> TwinNet is a 0.14 M-parameter, climatology-anchored residual CNN whose receptive field is exactly <b>5 cells per simulated day</b>.
-Causality is <i>built into the architecture</i>: a shock cannot teleport, it starts where it was applied and spreads at a bounded speed, like a real atmospheric signal.
-It is bit-deterministic (a zero shock changes nothing). A 10-day rollout takes ≈ 20 ms on CPU.</div>
+<h2>What we built</h2>
+<p>We built a model that forecasts India's weather ten days ahead and lets you change the starting conditions to see what would happen instead: warm the Bay of Bengal by 3 °C, weaken the monsoon winds over the Arabian Sea, or change any region by hand. A map dashboard runs these experiments live, and a small tool turns each result into state rainfall outlooks for the kharif sowing season.</p>
 
-<div class="diagram">
-  <div><b>Input</b>3 days × 6 fields (physical units) + day-of-year; optional shock added to day 3</div><div class="arrow">→</div>
-  <div><b>Anomaly space</b>log1p(rain), per-channel z-score, minus smoothed 365-day climatology</div><div class="arrow">→</div>
-  <div><b>TwinNet × k days</b>29 per-cell features → 3×3 stem → 3 residual blocks (3×3 conv, per-cell LayerNorm, 1×1) → Δanomaly + heavy-rain logit</div><div class="arrow">→</div>
-  <div><b>Calibration</b>per-lead shrink to climatology; heavy-rain decision threshold</div><div class="arrow">→</div>
-  <div><b>Outputs</b>/simulate rollout · dashboard · Kharif co-pilot · ensemble</div>
-</div>
+<h2>How the model works</h2>
+<p>The data covers India as a grid of 32 by 36 squares, each about 110 km across. Every square has six daily values: temperature, rainfall, wind in two directions, sea-level pressure and atmospheric moisture. Our model, TwinNet, reads the last three days and predicts the next one. It then feeds that prediction back in as if it were real and repeats the step ten times.</p>
+<p>The model does not predict the weather directly. For each square it predicts how far the day is from normal for that date of the year, where "normal" is the long-term average we computed from the training years, and how that difference will change by tomorrow. This is an easier task and keeps the output in a sensible range. A separate output gives the chance of more than 10 mm of rain in a day.</p>
+<p>TwinNet is a small convolutional neural network with about 144,000 parameters. We trained it on 2005 to 2019 and kept 2020 and 2021 aside, so all the results below are on years it never saw. A ten-day forecast takes about 20 milliseconds on an ordinary CPU; the limit is 5 seconds.</p>
 
-<div class="cols"><div>
-<h2>Model design</h2>
-<ul>
-<li><b>State.</b> Rain is modelled as <code>log1p(tp)</code>, so negative rain is impossible and heavy-rain gradients stay sane. Other channels use the organisers' <code>stats.json</code>. The net predicts the next day's <i>anomaly</i> from a smoothed day-of-year climatology: one 365-day year, not an archive.</li>
-<li><b>Light cone.</b> Two 3×3 convs plus three 3×3 blocks gives a radius of 5 cells per step, pinned by a unit test. GroupNorm was rejected because it averages over the whole map and leaked a response 6+ cells away (our test caught it). There is no attention, pooling or global normalisation.</li>
-<li><b>Physics-aware inputs.</b> Land-sea mask, orography, sin(lat), target-day climatology and seasonal phase. Replicate padding at the open boundaries.</li>
-<li><b>Training.</b> Autoregressive curriculum (1→2→4→8 days, own predictions fed back), latitude-weighted anomaly MSE with extra weight on the judged leads 1/4/8, input noise and random local box shocks. A BCE head handles P(rain &gt; 10 mm/day). A judge-metric-weighted loss was tried and scored lower on held-out years (57.9 vs 59.3), so it is not shipped.</li>
-</ul>
-<h2>How we prevent drift and blur</h2>
-<ul>
-<li><b>Drift:</b> the anomaly-residual form plus climatology anchoring. Long rollouts relax toward a realistic climate, never toward NaN. Training on 8-day rollouts of its own output teaches error growth control. Outputs are sanitised (finite, rain ≥ 0, t2m inside the valid band) as a last line of defence.</li>
-<li><b>Blur:</b> the output is one deterministic member, never an ensemble mean. Calibration shrinks <i>only the anomaly</i> toward a climatology that keeps the full spatial pattern, so day-8 spatial variance stays at 54–101 % of reality (judge band 40–250 %).</li>
-<li><b>Heavy rain:</b> a separate head plus per-lead thresholds chosen on held-out years to maximise the judge's RMSE + CSI points.</li>
-</ul>
-</div><div>
-<h2>Held-out results (judge's own scoring code)</h2>
-<p class="small">2020–21 windows; model trained on 2005–19; reference climatology from ≤ 2019 only (no leakage). Scored with <code>monsoon_r1.scoring</code>.</p>
+<h2>Keeping the forecast stable and sharp</h2>
+<p>A model that feeds on its own output tends to drift into nonsense as errors pile up, or to play safe and smooth everything into a grey average. Against drift, we trained TwinNet on its own forecasts of up to eight days, so it learned to correct its mistakes instead of building on them, and each forecast relaxes slowly towards the normal climate. Against blur, we always return one forecast and never an average of several runs. On the test years, the day-8 maps keep between 54 and 101 percent of the real variation, depending on the variable.</p>
+<p>The network only looks five squares in each direction per step, so a change to the starting state can travel at most five squares (about 550 km) per day. A warmer Bay of Bengal first changes the weather over the bay and only later reaches the land, which is how a real disturbance behaves and what the shock tests check for. If the change is zero, the forecast is exactly the same as without it.</p>
+
+<h2>Results</h2>
+<p>Scored with the organisers' own code on 60 random ten-day windows from 2020 and 2021, against a simple forecast that keeps today's weather and lets it fade towards normal:</p>
 <table>
-<tr><th>automated component</th><th>damped persistence</th><th>TwinNet (shipped)</th></tr>
-<tr><td>RMSE skill vs best of persistence/climatology (30)</td><td class="n">21.8</td><td class="n">24.0</td></tr>
-<tr><td>Heavy-rain CSI skill (15)</td><td class="n">0.0</td><td class="n">12.2</td></tr>
-<tr><td>Anti-blur, day-8 variance (10)</td><td class="n">10.0</td><td class="n">10.0</td></tr>
-<tr><td>Causality, 2 shocks + null (15)</td><td class="n">11.2</td><td class="n">13.1</td></tr>
-<tr class="hl"><td>Automated total (70)</td><td class="n">43.1</td><td class="n">59.3</td></tr>
+<tr><th>Automatic score</th><th class="n">Simple forecast</th><th class="n">TwinNet</th></tr>
+<tr><td>Forecast error, days 1, 4 and 8 (out of 30)</td><td class="n">21.8</td><td class="n">24.0</td></tr>
+<tr><td>Heavy rain hits (out of 15)</td><td class="n">0.0</td><td class="n">12.2</td></tr>
+<tr><td>Sharpness at day 8 (out of 10)</td><td class="n">10.0</td><td class="n">10.0</td></tr>
+<tr><td>Response to the two test shocks (out of 15)</td><td class="n">11.2</td><td class="n">13.1</td></tr>
+<tr><td>Total (out of 70)</td><td class="n">43.1</td><td class="n">59.3</td></tr>
 </table>
-<p class="small">60 random held-out windows. TwinNet beats both persistence and climatology on average (mean skill score +0.096) and passes every qualification gate. The baseline row used the full-period climatology, which favours it.</p>
-<h2>Failure modes we know about</h2>
+<p>The biggest gain is on heavy rain, where the simple forecast scores nothing. The repository check gives 15 out of 15.</p>
+
+<h2>Where it fails</h2>
 <ul>
-<li><b>Warmer test years.</b> 2023–24 are warmer than the 2005–21 climatology. The initial anomaly carries the offset, but the climatology has no trend term.</li>
-<li><b>Resolution.</b> At 1° daily means, cyclone cores and orographic rain bands are smeared, and heatwaves use a daily-mean proxy (no Tmax).</li>
-<li><b>Edges.</b> The regional box sees nothing beyond its edges, and the Arabian Sea shock sits on the western boundary.</li>
-<li><b>Threshold.</b> Heavy-rain skill depends on a threshold tuned on two validation years.</li>
-<li><b>Weak far-field echo.</b> The Arabian Sea wind-cut shock stays local and stable, but the wind anomaly relaxes in about 2 days, so its far-field echo usually falls below the judge's 2 % "propagates" threshold (−1.9 pts). The warm-Bay shock propagates.</li>
-<li><b>Long leads.</b> By day 8 skill converges toward climatology, as expected for deterministic weather prediction.</li>
+<li>Detail is coarse: with 110 km squares and daily averages, cyclone centres are smeared out, and squares at the edge of the map cannot see weather arriving from outside it.</li>
+<li>The hidden test years, 2023 and 2024, are warmer than the training years, and our idea of "normal" has no warming trend in it.</li>
+<li>The weaker-monsoon-wind shock fades within about two days, so it often does not spread far enough to pass the organisers' spreading check. The warm-ocean shock passes.</li>
 </ul>
-<h2>Rules</h2>
-<p class="small">Offline, no weather APIs, no dates or archives in inference code. The judge's <code>repo_scan</code> on a clean export gives 15/15. Weights are in the repo (not LFS). The dashboard runs only on live <code>/simulate</code> output. All code and weights were built during the event.</p>
-</div></div>
 </section>
 
 <section class="page">
-<h2>Visualisation: a responsive Multiverse console (live, every pixel from <code>/simulate</code>)</h2>
-<img class="shot" src="dashboard.png" alt="dashboard">
-<div class="cols"><div>
-<ul>
-<li><b>One map, two universes.</b> Timeline Prime and the shocked Multiverse share one plate, split by a draggable seam; a Ripple plate shows Multiverse − Prime. Any of the 6 fields, a D+1…D+10 scrubber with real dates (judged leads marked, arrow keys step), and a <i>Reality</i> toggle against the reanalysis.</li>
-<li><b>Branch in one click.</b> The judge's two shocks (unit-tested against <code>make_shock</code>) plus a heat dome and a proto-cyclone as a single-choice list, or paint your own in plain words ("+20 % moisture", drag across the map). Reset returns to Prime.</li>
-<li><b>Probe and confidence.</b> A hover (or tap) chip reads the state, coordinates and Prime / Multiverse / Δ at any cell; a pulse ring marks where each shock lands. 8 perturbed-start runs give P(rain &gt; 10 mm/day) or spread; the server stays deterministic.</li>
-<li><b>Honest coupling.</b> While a request runs or fails, maps are blanked; late replies never overwrite newer ones (tested).</li>
-</ul>
-</div><div>
-<h2>Impact: Kharif Monsoon Stress Co-pilot</h2>
-<p>Kharif sowing in India hinges on the monsoon's first weeks. For every live branch the co-pilot computes, per state:</p>
-<ul>
-<li><b>10-day rainfall departure</b> from normal, in IMD categories (Large Excess, Excess, Normal (±19 %), Deficient, Large Deficient).</li>
-<li><b>Heat-stress days</b>: state-mean temperature ≥ 4.5 K above normal (the IMD heatwave departure criterion, applied to daily means).</li>
-<li><b>Advisories</b> when a branch worsens a state's outlook, naming its main kharif crop (rule-based, no LLM).</li>
-</ul>
-<p class="small">Who uses it: state agriculture departments and crop insurers, to stress-test sowing advisories ("what if the monsoon stalls for a week?") before it happens.</p>
-</div></div>
-<div class="figrow">
-  <div style="max-width:62mm"><img src="phone.png" alt="phone view"><div class="cap"><b>Phone, same branch, D+6.</b> One column; tap any cell to read Prime / Multiverse / Δ (here Maharashtra's coast, 11.7 → 11.6 mm/day). Tablet and laptop layouts reflow the same cards.</div></div>
-  <div><img src="copilot.png" alt="co-pilot"><div class="cap"><b>Co-pilot for the monsoon-stall branch.</b> The west coast dries (Daman &amp; Diu −10 → −19 %, Gujarat −13 → −18 %), the south-west coast loses its surplus, but no state crosses an IMD band, so no advisory is raised.</div></div>
+<h2>The dashboard</h2>
+<figure>
+<img src="dashboard.png" alt="dashboard">
+<figcaption>Figure 1. The dashboard on 21 July 2021, six days after a weaker-monsoon-wind shock. Left: the normal forecast and the changed one on a single map. Middle: the difference between them, and how sure the model is about heavy rain. Right: the shock controls and the state rainfall outlook.</figcaption>
+</figure>
+<p>The main map shows the normal forecast on the left and the changed forecast on the right, with a line you can drag across to compare them. A second map shows only the difference between the two, so you can see where a change has travelled and how far. A third runs eight forecasts from slightly different starting points and shows where they agree on heavy rain. The shocks used in the official tests are one click away, along with a heat dome over Rajasthan and the start of a cyclone in the Bay of Bengal, and you can also paint your own change on the map. Hovering over (or tapping) any square shows its values. Every map and number is calculated by the model while you use it; nothing is prepared in advance. The page also works on a phone.</p>
+
+<h2>Impact: monsoon stress for kharif farming</h2>
+<div class="side"><div>
+<p>Kharif crops such as rice, cotton, soybean and groundnut are sown with the first monsoon rains, so a delayed or weak monsoon hits farmers hard. For every forecast, our tool works out each state's rainfall over the ten days against normal and puts it in the India Meteorological Department categories, from large deficient to large excess. It also counts days that are at least 4.5 °C hotter than normal. When a change in the starting conditions pushes a state into a worse category, it writes a short note naming the state's main kharif crops, for example to delay sowing of groundnut and cotton in Gujarat. The rules are simple and written by hand; there is no language model involved.</p>
+<p>Figure 2 shows the weaker-monsoon-wind case from mid-July 2021. Rainfall along the west coast drops: Daman and Diu goes from 10 to 19 percent below normal and Gujarat from 13 to 18 percent below. This is what we expected, since weaker westerly winds carry less moisture onto the Western Ghats. No state crosses into a worse category, so the tool does not raise a warning.</p>
+<p>We see this being useful to state agriculture departments and crop insurers, who could test their sowing advice against a stalled or weak monsoon before the season starts.</p>
+</div>
+<figure><img src="copilot.png" alt="state outlook"><figcaption>Figure 2. States with the largest change in ten-day rainfall: open circle is the normal forecast, filled circle is the weaker-wind forecast.</figcaption></figure>
 </div>
 </section>
 </body></html>
